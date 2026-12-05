@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KNU Foundation Bangladesh (Batch 03) - 한국어 기초과정</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f4f6fa;
+      --card-bg: #ffffff;
+      --text-main: #111827;
+      --text-sub: #4b5563;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+
+      --indigo: #4338ca;
+      --stage1: #d97706;
+      --stage1-bg: #fef3c7;
+
+      --stage2: #2563eb;
+      --stage2-bg: #dbeafe;
+
+      --stage3: #059669;
+      --stage3-bg: #d1fae5;
+
+      --review: #7c3aed;
+      --review-bg: #ede9fe;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Noto Sans Bengali', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 60px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 상단 헤더 */
+    header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #3730a3 60%, #4f46e5 100%);
+      color: #ffffff;
+      padding: 28px 18px 24px;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(30, 27, 75, 0.18);
+    }
+
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    .program-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #e0e7ff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    header h1 {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
+    }
+
+    header .subtitle {
+      font-size: 14px;
+      color: #e0e7ff;
+      font-weight: 500;
+    }
+
+    header .bn-sub {
+      font-size: 13px;
+      color: #c7d2fe;
+      margin-top: 4px;
+    }
+
+    .info-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 16px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 12px;
+      color: #e0e7ff;
+    }
+
+    .info-bar span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* 메인 컨테이너 */
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 14px;
+    }
+
+    /* 3단계 요약 카드 */
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .roadmap-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .roadmap-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+    }
+
+    .roadmap-card.s1::before { background: var(--stage1); }
+    .roadmap-card.s2::before { background: var(--stage2); }
+    .roadmap-card.s3::before { background: var(--stage3); }
+
+    .roadmap-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+    }
+
+    .roadmap-card.s1.active { border-color: var(--stage1); background: #fffbeb; }
+    .roadmap-card.s2.active { border-color: var(--stage2); background: #eff6ff; }
+    .roadmap-card.s3.active { border-color: var(--stage3); background: #ecfdf5; }
+
+    .rm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .rm-pill {
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .s1 .rm-pill { background: var(--stage1-bg); color: #92400e; }
+    .s2 .rm-pill { background: var(--stage2-bg); color: #1e40af; }
+    .s3 .rm-pill { background: var(--stage3-bg); color: #065f46; }
+
+    .rm-hours { color: var(--text-muted); }
+
+    .rm-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .rm-desc {
+      font-size: 11.5px;
+      color: var(--text-sub);
+    }
+
+    /* 필터 & 검색 바 */
+    .controls {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 8px;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .tab-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+
+    .tab-btn:hover {
+      background: #e5e7eb;
+    }
+
+    .tab-btn.active {
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .tab-btn[data-stage="STAGE1"].active { background: var(--stage1); }
+    .tab-btn[data-stage="STAGE2"].active { background: var(--stage2); }
+    .tab-btn[data-stage="STAGE3"].active { background: var(--stage3); }
+    .tab-btn[data-stage="REVIEW"] {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border-color: #ddd6fe;
+    }
+    .tab-btn[data-stage="REVIEW"]:hover {
+      background: #ede9fe;
+    }
+    .tab-btn[data-stage="REVIEW"].active {
+      background: var(--review);
+      color: #ffffff;
+      border-color: var(--review);
+    }
+
+    .search-box {
+      flex: 1;
+      min-width: 180px;
+      max-width: 240px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--indigo);
+    }
+
+    /* 복습 탭 안내 배너 */
+    .review-banner {
+      background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+      border: 1.5px solid #c4b5fd;
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: #4c1d95;
+    }
+
+    .review-banner strong {
+      font-weight: 800;
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    /* 수업 및 복습 카드 목록 */
+    .lesson-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .lesson-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--indigo);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .lesson-card.STAGE1 { border-left-color: var(--stage1); }
+    .lesson-card.STAGE2 { border-left-color: var(--stage2); }
+    .lesson-card.STAGE3 { border-left-color: var(--stage3); }
+    .lesson-card.REVIEW { border-left-color: var(--review); }
+
+    .lesson-card.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(17, 24, 39, 0.08);
+      background-color: #fafbff;
+    }
+
+    .lesson-card.REVIEW.clickable:hover {
+      background-color: #faf8ff;
+    }
+
+    .lesson-card.disabled {
+      opacity: 0.72;
+      cursor: default;
+      background-color: #f9fafb;
+    }
+
+    .lesson-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .session-num {
+      flex-shrink: 0;
+      width: 48px;
+      height: 46px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1.15;
+    }
+
+    .STAGE1 .session-num { background: var(--stage1-bg); color: #92400e; }
+    .STAGE2 .session-num { background: var(--stage2-bg); color: #1e40af; }
+    .STAGE3 .session-num { background: var(--stage3-bg); color: #065f46; }
+    .REVIEW .session-num { background: var(--review-bg); color: #5b21b6; font-size: 13px; }
+
+    .session-num small {
+      font-size: 9.5px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .lesson-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .lesson-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+
+    .stage-tag {
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .STAGE1 .stage-tag { background: var(--stage1-bg); color: #92400e; }
+    .STAGE2 .stage-tag { background: var(--stage2-bg); color: #1e40af; }
+    .STAGE3 .stage-tag { background: var(--stage3-bg); color: #065f46; }
+    .REVIEW .stage-tag { background: var(--review-bg); color: #5b21b6; }
+
+    .date-tag {
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .date-tag.sunday {
+      color: #dc2626;
+      font-weight: 700;
+    }
+
+    .makeup-badge {
+      background: #f59e0b;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .inst-tag {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .lesson-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 3px;
+      word-break: keep-all;
+    }
+
+    .lesson-detail {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+      word-break: keep-all;
+    }
+
+    .grammar-pill {
+      display: inline-block;
+      background: #f3f4f6;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .REVIEW .grammar-pill {
+      background: #f5f3ff;
+      color: #5b21b6;
+    }
+
+    .action-btn {
+      flex-shrink: 0;
+      padding: 8px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .action-btn.open {
+      background: var(--indigo);
+      color: #ffffff;
+    }
+
+    .STAGE1 .action-btn.open { background: var(--stage1); }
+    .STAGE2 .action-btn.open { background: var(--stage2); }
+    .STAGE3 .action-btn.open { background: var(--stage3); }
+    .REVIEW .action-btn.open { background: var(--review); }
+
+    .action-btn.soon {
+      background: #e5e7eb;
+      color: #6b7280;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px dashed #cbd5e1;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 36px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 720px) {
+      .roadmap-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      header h1 {
+        font-size: 20px;
+      }
+      .controls {
+        position: static;
+      }
+      .search-box {
+        max-width: 100%;
+        width: 100%;
+      }
+      .lesson-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 13px;
+      }
+      .action-btn {
+        width: 100%;
+        padding: 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="program-badge">KNU Foundation Bangladesh · Batch 03</div>
+      <h1>한국어 기초과정 40회 학습 포털</h1>
+      <p class="subtitle">Korean Basic Course (2026.11.05 ~ 2027.01.14)</p>
+      <p class="bn-sub">বাংলাদেশী শিক্ষার্থীদের জন্য কোরিয়ান ভাষা শিক্ষা (৪০টি ক্লাস)</p>
+      <div class="info-bar">
+        <span>⏰ 수업시간: BD 10:00 - 13:00 (KR 13:00 - 16:00)</span>
+        <span>👨‍🏫 강사진: 이종혁 · 유충선 · 전현진</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 3단계 로드맵 카드 -->
+    <section class="roadmap-grid">
+      <div class="roadmap-card s1" onclick="setStage('STAGE1')">
+        <div class="rm-top">
+          <span class="rm-pill">1단계 · 1~10회</span>
+          <span class="rm-hours">30시간</span>
+        </div>
+        <div class="rm-title">한글 속성 완성 &amp; 기초 낭독</div>
+        <div class="rm-desc">한글 문자 체계 5일 완성 + 기초 어휘·단문 낭독</div>
+      </div>
+
+      <div class="roadmap-card s2" onclick="setStage('STAGE2')">
+        <div class="rm-top">
+          <span class="rm-pill">2단계 · 11~30회 (10과)</span>
+          <span class="rm-hours">60시간</span>
+        </div>
+        <div class="rm-title">세종한국어 1권 (제1과~제10과)</div>
+        <div class="rm-desc">1과당 2회 수업 · 기초 회화, 필수 조사 및 시제</div>
+      </div>
+
+      <div class="roadmap-card s3" onclick="setStage('STAGE3')">
+        <div class="rm-top">
+          <span class="rm-pill">3단계 · 31~40회</span>
+          <span class="rm-hours">30시간</span>
+        </div>
+        <div class="rm-title">강원대학교 한국어 교재</div>
+        <div class="rm-desc">캠퍼스 생활, 교통·은행·병원 실전 및 수료 평가</div>
+      </div>
+    </section>
+
+    <!-- 필터 탭 및 검색 -->
+    <div class="controls">
+      <div class="tab-group" id="tabGroup">
+        <button class="tab-btn active" data-stage="ALL" onclick="setStage('ALL')">전체 (30)</button>
+        <button class="tab-btn" data-stage="STAGE1" onclick="setStage('STAGE1')">1단계: 한글 (10)</button>
+        <button class="tab-btn" data-stage="STAGE2" onclick="setStage('STAGE2')">2단계: 세종1 (10과)</button>
+        <button class="tab-btn" data-stage="STAGE3" onclick="setStage('STAGE3')">3단계: 강원대 (10)</button>
+        <button class="tab-btn" data-stage="REVIEW" onclick="setStage('REVIEW')">📝 복습·퀴즈 (<span id="reviewCount">0</span>)</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="과, 회차, 주제, 문법 검색..." oninput="renderContent()">
+      </div>
+    </div>
+
+    <!-- 수업 및 복습 문제 목록 -->
+    <div class="lesson-list" id="lessonList"></div>
+  </main>
+
+  <footer>
+    &copy; 2026 KNU Foundation Bangladesh (Batch 03) · Mr.Lee Korean Language Center
+  </footer>
+
+  <script>
+    /* =========================================================================
+       ★ [1] 복습·퀴즈 문제 목록 ★
+       - public_html에 올린 복습 문제 HTML 파일명을 "file"에 적어주세요.
+       ========================================================================= */
+    const reviews = [
+      {
+            "num": "Q-1",
+            "category": "어휘 평가",
+            "topic": "기초 필수 단어 200제 랜덤 시험",
+            "sub": "Essential Vocabulary 200-Question Random Test",
+            "detail": "1단계~2단계 핵심 기초 어휘 200단어 무작위 출제 복습 테스트",
+            "tag": "어휘 200문항",
+            "file": "quiz_vocab200.html"
+      },
+      {
+            "num": "Q-2",
+            "category": "1단계 복습",
+            "topic": "한글 자모 · 받침 · 발음 규칙 종합 퀴즈",
+            "sub": "Stage 1 Hangul & Pronunciation Review Quiz",
+            "detail": "기본 모음·자음, 대표 7종성 받침, 연음·비음화 발음 확인 문제",
+            "tag": "1단계 총정리",
+            "file": "quiz_stage1.html"
+      },
+      {
+            "num": "Q-3",
+            "category": "2단계 복습",
+            "topic": "세종한국어 1권 (1~10과) 기초 문법 & 회화 복습 문제",
+            "sub": "Sejong Korean 1 (Lessons 1-10) Grammar & Conversation Drill",
+            "detail": "은/는, 이/가, 을/를 조사 및 시제(-았/었-), 종결어미(-아요/어요) 실전 연습",
+            "tag": "세종 1권 (1~10과)",
+            "file": "quiz_sejong1.html"
+      },
+      {
+            "num": "Q-4",
+            "category": "숫자·시간",
+            "topic": "고유어 수사 · 한자어 수사 · 시간 읽기 훈련",
+            "sub": "Korean Numbers, Price & Time Practice Quiz",
+            "detail": "물건 개수(하나, 둘...), 가격(원), 시각(몇 시 몇 분) 집중 연습 문제",
+            "tag": "수사·시간 특강",
+            "file": "quiz_numbers.html"
+      }
+];
+
+    /* =========================================================================
+       ★ [2] 정규 수업 교재 목록 ★
+       - 1단계 (1~10회): lesson01.html ~ lesson10.html
+       - 2단계 (세종한국어 1권 제1과~제10과, 각 2회씩 묶음): sejong01.html ~ sejong10.html
+       - 3단계 (31~40회): lesson31.html ~ lesson40.html
+       ========================================================================= */
+    const lessons = [
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "1",
+            "date": "11-05 (목)",
+            "instructor": "이종혁",
+            "stage": "STAGE1",
+            "stageName": "한글 속성 완성",
+            "topic": "오리엔테이션 & 기본 모음(10자)과 기본 자음(14자)",
+            "detail": "과정 OT 및 훈민정음 원리, 기본 모음(ㅏ~ㅣ)과 기본 자음(ㄱ~ㅎ) 조음 위치 집중 지도, 기본 1음절 결합 쓰기",
+            "grammar": "기본 모음 10자, 기본 자음 14자",
+            "file": "lesson01.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "2",
+            "date": "11-09 (월)",
+            "instructor": "유충선",
+            "stage": "STAGE1",
+            "stageName": "한글 속성 완성",
+            "topic": "거센소리(격음) · 된소리(경음) & 복합모음(11자)",
+            "detail": "평음-격음-경음 대립 발음 교정, 복합 모음 11개(ㅐ, ㅔ, ㅘ, ㅝ, ㅢ 등) 집중 체득",
+            "grammar": "경음 5자, 격음 4자, 복합모음 11자",
+            "file": "lesson02.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "3",
+            "date": "11-10 (화)",
+            "instructor": "전현진",
+            "stage": "STAGE1",
+            "stageName": "한글 속성 완성",
+            "topic": "받침(종성)의 원리: 대표 7종성 & 쌍받침",
+            "detail": "한글 받침 구조 이해, 대표 7종성 [ㄱ, ㄴ, ㄷ, ㄹ, ㅁ, ㅂ, ㅇ] 끝소리 규칙 및 쌍받침(ㄲ, ㅆ) 읽기 훈련",
+            "grammar": "대표 7종성 규칙, 쌍받침",
+            "file": "lesson03.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "4",
+            "date": "11-11 (수)",
+            "instructor": "전현진",
+            "stage": "STAGE1",
+            "stageName": "한글 속성 완성",
+            "topic": "겹받침의 원리 & 핵심 발음 규칙",
+            "detail": "실생활 빈출 겹받침(ㄳ, ㄵ, ㄶ, ㄺ, ㄻ, ㄼ, ㅄ 등)의 선택 발음 규칙 이해, 기본 단어 쓰기 및 읽기",
+            "grammar": "겹받침 발음 원칙, 음절 끝소리",
+            "file": "lesson04.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "5",
+            "date": "11-12 (목)",
+            "instructor": "유충선",
+            "stage": "STAGE1",
+            "stageName": "한글 속성 완성",
+            "topic": "필수 음운 변동 (연음 법칙 · 비음화) & 한글 자모 총결산",
+            "detail": "받침 뒤 모음 연결 시 연음 법칙 및 필수 비음화(감사합니다[감사함니다]) 체득, 한글 문자 체계 총정리",
+            "grammar": "연음 법칙, 비음화 규칙 기초",
+            "file": "lesson05.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "6",
+            "date": "11-16 (월)",
+            "instructor": "유충선",
+            "stage": "STAGE1",
+            "stageName": "기초 단어·문장 낭독",
+            "topic": "기초 단어 집중 읽기 (1): 신체 · 가족 · 음식 어휘 50선",
+            "detail": "일상 빈출 명사 50개 소리 내어 읽기, 음절 끊어 읽기와 강세 훈련",
+            "grammar": "기초 명사 50단어 발음 및 읽기",
+            "file": "lesson06.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "7",
+            "date": "11-17 (화)",
+            "instructor": "이종혁",
+            "stage": "STAGE1",
+            "stageName": "기초 단어·문장 낭독",
+            "topic": "기초 단어 집중 읽기 (2): 교실 물건 · 사물 · 한국어 수사",
+            "detail": "교실 사물 및 한국어 숫자(1~10) 읽기, 영문 이름 한글 표기 읽기 및 쓰기 집중",
+            "grammar": "사물 명사 30단어, 기본 수사",
+            "file": "lesson07.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "8",
+            "date": "11-18 (수)",
+            "instructor": "이종혁",
+            "stage": "STAGE1",
+            "stageName": "기초 단어·문장 낭독",
+            "topic": "기초 문장 집중 읽기 (1): 교실 지시문 & 일상 인사말",
+            "detail": "'안녕하세요', '반갑습니다', '책을 펴세요', '따라 읽으세요', '질문이 있어요' 등 필수 문장 낭독 훈련",
+            "grammar": "기본 인사 및 교실 표현",
+            "file": "lesson08.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "9",
+            "date": "11-19 (목)",
+            "instructor": "전현진",
+            "stage": "STAGE1",
+            "stageName": "기초 단어·문장 낭독",
+            "topic": "기초 문장 집중 읽기 (2): '이것은 ~입니다' 짧은 문장 읽기",
+            "detail": "'이것은 책입니다', '저는 학생입니다' 등 2~3어절 기초 단문 자연스럽게 소리 내어 읽기 훈련",
+            "grammar": "기초 서술 단문 구조 낭독",
+            "file": "lesson09.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "10",
+            "date": "11-23 (월)",
+            "instructor": "유충선",
+            "stage": "STAGE1",
+            "stageName": "기초 단어·문장 낭독",
+            "topic": "1단계 완결: 한글 100% 읽기 평가 & 문장 낭독 유창성 진단",
+            "detail": "무작위 단어 20개 및 단문 5개 1:1 구두 낭독 평가, 오독 발음 개별 피드백 및 세종 1권 진입 준비",
+            "grammar": "1단계 읽기 유창성 총괄 진단",
+            "file": "lesson10.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "1과",
+            "date": "11~12회 · 11-24(화), 11-25(수)",
+            "instructor": "이종혁",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제1과: 자기소개 (국적 · 직업 · 부정 표현)",
+            "detail": "국적 및 직업 어휘, 'N은/는 N입니다', 'N입니까?', 'N이/가 아닙니다'를 활용한 자기소개 대화 (2일 완성)",
+            "grammar": "은/는, 입니다, 입니까?, 이/가 아닙니다",
+            "file": "sejong01.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "2과",
+            "date": "13~14회 · 11-26(목), 11-30(월)",
+            "instructor": "유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제2과: 일상생활 (동작 동사 · 목적격/장소 조사)",
+            "detail": "가다, 오다, 자다, 먹다, 마시다, 공부하다 등 기본 동사와 격식체 종결어미, '을/를', '에 가다' 결합 훈련 (2일 완성)",
+            "grammar": "-ㅂ니다/습니다, 을/를, 장소 + 에 가다",
+            "file": "sejong02.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "3과",
+            "date": "15~16회 · 12-01(화), 12-02(수)",
+            "instructor": "이종혁 · 유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제3과: 위치와 사물 (지시대명사 · 존재 표현)",
+            "detail": "교실·방 사물 명사, 지시대명사(이것/그것/저것), 위치 어휘(위, 아래, 앞, 뒤, 옆, 안, 밖)와 'N에 있다/없다' (2일 완성)",
+            "grammar": "이것/그것/저것, 위치 명사 + 에 있다/없다",
+            "file": "sejong03.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "4과",
+            "date": "17~18회 · 12-03(목), 12-07(월)",
+            "instructor": "전현진 · 유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제4과: 물건 사기 (고유어·한자어 수사와 가격)",
+            "detail": "고유어 수사(하나, 둘...)와 단위 명사(개, 명, 병, 잔, 권), 한자어 수사 및 가격 묻기 '얼마예요?' (2일 완성)",
+            "grammar": "고유어·한자어 수사, 단위 명사, 얼마예요?",
+            "file": "sejong04.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "5과",
+            "date": "19~20회 · 12-08(화), 12-09(수)",
+            "instructor": "이종혁",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제5과: 어제 한 일 (과거 시제와 날짜·장소)",
+            "detail": "일상 종결어미 '-아요/어요', 과거 시제 '-았/었/였-', 월·일·요일 및 행동 장소 조사 'N에서' (2일 완성)",
+            "grammar": "-아요/어요, -았/었/였습니다, 장소 + 에서",
+            "file": "sejong05.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "6과",
+            "date": "21~22회 · 12-10(목), 12-14(월)",
+            "instructor": "전현진 · 유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제6과: 날씨와 계절",
+            "detail": "봄, 여름, 가을, 겨울 사계절 어휘 및 날씨 표현(덥다, 춥다, 따뜻하다, 시원하다, 비가 오다) 대화 훈련 (2일 완성)",
+            "grammar": "형용사 '-아요/어요', 계절·날씨 어휘",
+            "file": "sejong06.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "7과",
+            "date": "23~24회 · 12-15(화), 12-17(목)",
+            "instructor": "이종혁 · 유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제7과: 시간과 일과 (몇 시 몇 분)",
+            "detail": "시(고유어 수사)와 분(한자어 수사)의 복합 시간 말하기, 하루 일과 및 시간 범위 '부터 ~ 까지' (2일 완성)",
+            "grammar": "몇 시 몇 분, 시간 + 부터 ~ 까지",
+            "file": "sejong07.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "8과",
+            "date": "25~26회 · 12-20(일)[보강], 12-21(월)",
+            "instructor": "이종혁 · 유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제8과: 주말 활동 & 동반자 표현",
+            "detail": "누구와 무엇을 하는지 나타내는 'N하고 (같이)', 부정 부사 '안 V' 및 주말 계획 말하기 (2일 완성)",
+            "grammar": "N하고 (함께), 안 + 동사",
+            "file": "sejong08.html",
+            "makeup": true
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "9과",
+            "date": "27~28회 · 12-23(수), 12-24(목)",
+            "instructor": "유충선",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제9과: 한국어 공부 (이유와 이동 목적)",
+            "detail": "어디에 가서 무엇을 하는지 나타내는 이동 목적 연결 어미 'V-(으)러 가다/오다' 실전 회화 (2일 완성)",
+            "grammar": "-(으)러 가다/오다",
+            "file": "sejong09.html"
+      },
+      {
+            "badgeTop": "과",
+            "badgeNum": "10과",
+            "date": "29~30회 · 12-30(수), 12-31(목)",
+            "instructor": "유충선 · 이종혁",
+            "stage": "STAGE2",
+            "stageName": "세종한국어 1권",
+            "topic": "제10과: 약속 정하기 (제안과 청유 · 총정리)",
+            "detail": "상대방에게 제안·청유하는 'V-(으)ㄹ까요?', 수락 '-(으)ㅂ시다 / 좋아요' 및 세종 1권 1~10과 총정리 (2일 완성)",
+            "grammar": "-(으)ㄹ까요?, -(으)ㅂ시다",
+            "file": "sejong10.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "31",
+            "date": "01-03 (일)",
+            "instructor": "이종혁",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "[보강] 강원대학교 캠퍼스 안내 & 대학 시설 이용",
+            "detail": "강원대 춘천캠퍼스 주요 시설(도서관, 학생회관, 단과대학, 기숙사) 명칭과 길 찾기 실무 표현",
+            "grammar": "캠퍼스 공간 어휘, 위치 격조사",
+            "file": "lesson31.html",
+            "makeup": true
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "32",
+            "date": "01-04 (월)",
+            "instructor": "이종혁",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "대학 생활 1: 수강신청 & 수업 관련 표현",
+            "detail": "강의실, 교수님, 과제, 시험, 출석 등 대학 학사 어휘, 공손한 질문 표현 '-(으)ㄴ가요? / -나요?'",
+            "grammar": "대학 학사 어휘, 의문형 종결어미",
+            "file": "lesson32.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "33",
+            "date": "01-05 (화)",
+            "instructor": "전현진",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "대학 생활 2: 기숙사 생활 규정 & 룸메이트 대화",
+            "detail": "기숙사 규칙(외박, 세탁실 이용, 분리수거), 룸메이트 간 배려 표현과 금지 표현 'V-지 마세요'",
+            "grammar": "-지 마세요, 기숙사 생활 어휘",
+            "file": "lesson33.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "34",
+            "date": "01-06 (수)",
+            "instructor": "유충선",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "한국 생활 실전 1: 대중교통 이용 (지하철·시외버스)",
+            "detail": "춘천-서울 ITX 청춘 열차 예매, 티머니 교통카드 충전 및 환승 표현 '-(으)로 갈아타다'",
+            "grammar": "교통수단 + (으)로 갈아타다",
+            "file": "lesson34.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "35",
+            "date": "01-07 (목)",
+            "instructor": "이종혁",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "한국 생활 실전 2: 은행 계좌 개설 & 통신사 유심",
+            "detail": "외국인등록증, 통장 개설, 체크카드 발급, 스마트폰 개통 실무 대화와 서식 작성법",
+            "grammar": "신청서 필수 어휘, -(으)려고 하다",
+            "file": "lesson35.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "36",
+            "date": "01-10 (일)",
+            "instructor": "이종혁",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "[보강] 한국 생활 실전 3: 병원과 약국 (증상 설명)",
+            "detail": "신체 부위 명칭, 감기·두통·복통 등 증상 표현 'V-(으)ㄴ 것 같아요', '어디가 아프세요?'",
+            "grammar": "신체 어휘, -아/어 보이다, -(으)ㄴ 것 같다",
+            "file": "lesson36.html",
+            "makeup": true
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "37",
+            "date": "01-11 (월)",
+            "instructor": "이종혁",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "한국의 청년 문화 & 춘천 지역 탐방",
+            "detail": "춘천의 명소(남이섬, 소양강 스카이워크, 닭갈비 골목), 동아리 활동 및 대학 축제 문화 이해",
+            "grammar": "한국 문화 어휘, '-아/어 보다'",
+            "file": "lesson37.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "38",
+            "date": "01-12 (화)",
+            "instructor": "전현진",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "학술 한국어 기초: 발표와 질의응답 기본 예절",
+            "detail": "교수님 및 동기들 앞에서의 3분 스피치 기본 구조, 높임말 표현 '-(으)시-'의 기초 체득",
+            "grammar": "주체 높임 선어말어미 -(으)시-",
+            "file": "lesson38.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "39",
+            "date": "01-13 (수)",
+            "instructor": "유충선",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "전체 과정 종합 복습 & 모의 레벨 테스트",
+            "detail": "한글-세종1권-강원대 교재 전 범위 핵심 어휘 500단어 및 30개 핵심 문법 총괄 모의시험",
+            "grammar": "기초 문법 30선 총정리",
+            "file": "lesson39.html"
+      },
+      {
+            "badgeTop": "DAY",
+            "badgeNum": "40",
+            "date": "01-14 (목)",
+            "instructor": "유충선",
+            "stage": "STAGE3",
+            "stageName": "강원대 교재",
+            "topic": "최종 성취도 평가 & 수료 스피치 및 종강식",
+            "detail": "1:1 한국어 구두 인터뷰 평가, 개인별 2분 한국어 수료 스피치 발표, 피드백 및 종강 수료식",
+            "grammar": "최종 유창성 종합 평가",
+            "file": "lesson40.html"
+      }
+];
+
+    let currentStage = 'ALL';
+
+    document.getElementById('reviewCount').textContent = reviews.length;
+
+    function setStage(stage) {
+      currentStage = stage;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.stage === stage);
+      });
+
+      document.querySelectorAll('.roadmap-card').forEach(card => card.classList.remove('active'));
+      if (stage === 'STAGE1') document.querySelector('.roadmap-card.s1').classList.add('active');
+      if (stage === 'STAGE2') document.querySelector('.roadmap-card.s2').classList.add('active');
+      if (stage === 'STAGE3') document.querySelector('.roadmap-card.s3').classList.add('active');
+
+      renderContent();
+    }
+
+    function renderContent() {
+      const listEl = document.getElementById('lessonList');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+      // 1) '복습·퀴즈' 탭
+      if (currentStage === 'REVIEW') {
+        const filteredReviews = reviews.filter(item => {
+          return !query ||
+            item.topic.toLowerCase().includes(query) ||
+            item.sub.toLowerCase().includes(query) ||
+            item.detail.toLowerCase().includes(query) ||
+            item.category.toLowerCase().includes(query) ||
+            item.tag.toLowerCase().includes(query);
+        });
+
+        const bannerHtml = `
+          <div class="review-banner">
+            <div>
+              <strong>📝 복습 및 실력 점검 문제 모음 (Review &amp; Practice Quizzes)</strong>
+              <span>배운 내용을 스스로 테스트해 보세요. (Self-study quizzes for students)</span>
+            </div>
+          </div>
+        `;
+
+        if (filteredReviews.length === 0) {
+          listEl.innerHTML = bannerHtml + '<div class="empty-state">검색 결과가 없습니다. (No matching quizzes found)</div>';
+          return;
+        }
+
+        const cardsHtml = filteredReviews.map(item => {
+          const hasFile = item.file && item.file.trim() !== '';
+          const tag = hasFile ? 'a' : 'div';
+          const hrefAttr = hasFile ? `href="${item.file}"` : '';
+          const statusClass = hasFile ? 'clickable' : 'disabled';
+
+          return `
+            <${tag} class="lesson-card REVIEW ${statusClass}" ${hrefAttr}>
+              <div class="lesson-left">
+                <div class="session-num">
+                  <small>QUIZ</small>
+                  <span>${item.num}</span>
+                </div>
+                <div class="lesson-body">
+                  <div class="lesson-meta">
+                    <span class="stage-tag">${item.category}</span>
+                    <span class="date-tag">${item.sub}</span>
+                  </div>
+                  <div class="lesson-title">${item.topic}</div>
+                  <div class="lesson-detail">${item.detail}</div>
+                  <span class="grammar-pill">범위: ${item.tag}</span>
+                </div>
+              </div>
+              <div class="action-btn ${hasFile ? 'open' : 'soon'}">
+                ${hasFile ? '문제 풀기 →' : '준비 중'}
+              </div>
+            </${tag}>
+          `;
+        }).join('');
+
+        listEl.innerHTML = bannerHtml + cardsHtml;
+        return;
+      }
+
+      // 2) 정규 수업 (전체 / 1단계 / 2단계 / 3단계)
+      const filtered = lessons.filter(item => {
+        const stageMatch = currentStage === 'ALL' || item.stage === currentStage;
+        const searchMatch = !query ||
+          item.badgeNum.toLowerCase().includes(query) ||
+          item.date.toLowerCase().includes(query) ||
+          item.topic.toLowerCase().includes(query) ||
+          item.detail.toLowerCase().includes(query) ||
+          item.grammar.toLowerCase().includes(query) ||
+          item.instructor.toLowerCase().includes(query);
+        return stageMatch && searchMatch;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">검색 결과가 없습니다. (No matching lessons found)</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const hasFile = item.file && item.file.trim() !== '';
+        const tag = hasFile ? 'a' : 'div';
+        const hrefAttr = hasFile ? `href="${item.file}"` : '';
+        const statusClass = hasFile ? 'clickable' : 'disabled';
+        const isSunday = item.date.includes('(일)');
+
+        return `
+          <${tag} class="lesson-card ${item.stage} ${statusClass}" ${hrefAttr}>
+            <div class="lesson-left">
+              <div class="session-num">
+                <small>${item.badgeTop}</small>
+                <span>${item.badgeNum}</span>
+              </div>
+              <div class="lesson-body">
+                <div class="lesson-meta">
+                  <span class="stage-tag">${item.stageName}</span>
+                  <span class="date-tag ${isSunday ? 'sunday' : ''}">${item.date}</span>
+                  ${item.makeup ? '<span class="makeup-badge">보강</span>' : ''}
+                  <span class="inst-tag">· ${item.instructor}</span>
+                </div>
+                <div class="lesson-title">${item.topic}</div>
+                <div class="lesson-detail">${item.detail}</div>
+                <span class="grammar-pill">핵심: ${item.grammar}</span>
+              </div>
+            </div>
+            <div class="action-btn ${hasFile ? 'open' : 'soon'}">
+              ${hasFile ? '학습하기 →' : '준비 중'}
+            </div>
+          </${tag}>
+        `;
+      }).join('');
+    }
+
+    renderContent();
+  </script>
+
+</body>
+</html>

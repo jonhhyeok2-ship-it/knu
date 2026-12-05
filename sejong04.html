@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="ko"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxMjIxNTM1NjY5NTc1NTc0NDAxNSIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzEzNGZlYjYyZGFlNzRlMDhfc2Vqb25nXzFfbGVzc29uXzA0Lmh0bWwtMzc4In0sImV4cCI6MTc5NTYxODc3NSwiaWF0IjoxNzk1NjE1MTc1LCJhbGciOiJSUzI1NiJ9.mXV8GrtskPQuPKJCI0j3LsUuYSbaHTMR9rzEdMfDu63qv4Dx-KZK8_ZmqbecreXlnUC3MIJ222chc32CIfFhJS909vbGhYarv73bu9O2cnh22C8RFOsjammcLi4VogQXx0Bayns1okVyMaE1Q4ZDspFgYtHtt5A5RaQV2_lHL2KEWrfHm0ioQuvyp_F8lHFmSoyq3YiZ5Sz5c-PwFlAW-U-AHQRQMnlUMvw50TK_-dYrpwoVr0vIsLVSYPgMo032IHcNqQoGX5kAdIRVYCK4-dmfgh1m_MqdQBgJMmMXwJpuIvzwjnjbX7by2w7-Qxy-hfoqNqTFEbCpowlauSnpGQ","c_134feb62dae74e08_sejong_1_lesson_04.html-378")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KNU Foundation Program - 세종한국어 1권 제4과: 한국어를 공부해요</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Noto+Sans+Bengali:wght@400;600;700&amp;family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Noto Sans Bengali', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .bengali {
+      font-family: 'Noto Sans Bengali', sans-serif;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 10mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 10.5px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page-break-avoid {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.-bottom-8{bottom:-2rem}.-right-6{right:-1.5rem}.z-10{z-index:10}.col-span-2{grid-column:span 2 / span 2}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-4{margin-bottom:1rem}.mr-1{margin-right:0.25rem}.mr-1\.5{margin-right:0.375rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.ml-1{margin-left:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-2\.5{height:0.625rem}.h-40{height:10rem}.h-full{height:100%}.h-3{height:0.75rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.min-h-screen{min-height:100vh}.w-1\/3{width:33.333333%}.w-2\/5{width:40%}.w-full{width:100%}.w-3{width:0.75rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.min-w-\[240px\]{min-width:240px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-\[180px\]{max-width:180px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-crosshair{cursor:crosshair}.cursor-pointer{cursor:pointer}.touch-none{touch-action:none}.select-none{-webkit-user-select:none;user-select:none}.list-inside{list-style-position:inside}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.space-x-3 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.75rem * var(--tw-space-x-reverse));margin-left:calc(0.75rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-8 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-l-4{border-left-width:4px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-cyan-200{--tw-border-opacity:1;border-color:rgb(165 243 252 / var(--tw-border-opacity, 1))}.border-cyan-200\/70{border-color:rgb(165 243 252 / 0.7)}.border-cyan-300{--tw-border-opacity:1;border-color:rgb(103 232 249 / var(--tw-border-opacity, 1))}.border-cyan-500{--tw-border-opacity:1;border-color:rgb(6 182 212 / var(--tw-border-opacity, 1))}.border-cyan-500\/30{border-color:rgb(6 182 212 / 0.3)}.border-cyan-600{--tw-border-opacity:1;border-color:rgb(8 145 178 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-rose-600{--tw-border-opacity:1;border-color:rgb(225 29 72 / var(--tw-border-opacity, 1))}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-500{--tw-border-opacity:1;border-color:rgb(100 116 139 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-teal-300{--tw-border-opacity:1;border-color:rgb(94 234 212 / var(--tw-border-opacity, 1))}.border-teal-600{--tw-border-opacity:1;border-color:rgb(13 148 136 / var(--tw-border-opacity, 1))}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/25{border-color:rgb(255 255 255 / 0.25)}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-teal-100{--tw-border-opacity:1;border-color:rgb(204 251 241 / var(--tw-border-opacity, 1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228 / var(--tw-border-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-cyan-100{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.bg-cyan-50{--tw-bg-opacity:1;background-color:rgb(236 254 255 / var(--tw-bg-opacity, 1))}.bg-cyan-50\/80{background-color:rgb(236 254 255 / 0.8)}.bg-cyan-500\/20{background-color:rgb(6 182 212 / 0.2)}.bg-cyan-600{--tw-bg-opacity:1;background-color:rgb(8 145 178 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-indigo-100{--tw-bg-opacity:1;background-color:rgb(224 231 255 / var(--tw-bg-opacity, 1))}.bg-indigo-50\/80{background-color:rgb(238 242 255 / 0.8)}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-teal-600{--tw-bg-opacity:1;background-color:rgb(13 148 136 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-white\/80{background-color:rgb(255 255 255 / 0.8)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-orange-50{--tw-bg-opacity:1;background-color:rgb(255 247 237 / var(--tw-bg-opacity, 1))}.bg-red-50{--tw-bg-opacity:1;background-color:rgb(254 242 242 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.bg-slate-400{--tw-bg-opacity:1;background-color:rgb(148 163 184 / var(--tw-bg-opacity, 1))}.bg-teal-50{--tw-bg-opacity:1;background-color:rgb(240 253 250 / var(--tw-bg-opacity, 1))}.bg-teal-50\/70{background-color:rgb(240 253 250 / 0.7)}.bg-violet-50{--tw-bg-opacity:1;background-color:rgb(245 243 255 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-cyan-50{--tw-gradient-from:#ecfeff var(--tw-gradient-from-position);--tw-gradient-to:rgb(236 254 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-cyan-800{--tw-gradient-from:#155e75 var(--tw-gradient-from-position);--tw-gradient-to:rgb(21 94 117 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-teal-700{--tw-gradient-to:rgb(15 118 110 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #0f766e var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-white{--tw-gradient-to:rgb(255 255 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #fff var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-sky-50{--tw-gradient-to:#f0f9ff var(--tw-gradient-to-position)}.to-sky-700{--tw-gradient-to:#0369a1 var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2\.5{padding-bottom:0.625rem}.pb-3{padding-bottom:0.75rem}.pl-3{padding-left:0.75rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pl-1{padding-left:0.25rem}.pt-1\.5{padding-top:0.375rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-9xl{font-size:8rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-cyan-100{--tw-text-opacity:1;color:rgb(207 250 254 / var(--tw-text-opacity, 1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-cyan-600{--tw-text-opacity:1;color:rgb(8 145 178 / var(--tw-text-opacity, 1))}.text-cyan-700{--tw-text-opacity:1;color:rgb(14 116 144 / var(--tw-text-opacity, 1))}.text-cyan-800{--tw-text-opacity:1;color:rgb(21 94 117 / var(--tw-text-opacity, 1))}.text-cyan-900{--tw-text-opacity:1;color:rgb(22 78 99 / var(--tw-text-opacity, 1))}.text-cyan-950{--tw-text-opacity:1;color:rgb(8 51 68 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163 / var(--tw-text-opacity, 1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129 / var(--tw-text-opacity, 1))}.text-indigo-950{--tw-text-opacity:1;color:rgb(30 27 75 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-teal-600{--tw-text-opacity:1;color:rgb(13 148 136 / var(--tw-text-opacity, 1))}.text-teal-900{--tw-text-opacity:1;color:rgb(19 78 74 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-orange-600{--tw-text-opacity:1;color:rgb(234 88 12 / var(--tw-text-opacity, 1))}.text-red-600{--tw-text-opacity:1;color:rgb(220 38 38 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}.text-teal-800{--tw-text-opacity:1;color:rgb(17 94 89 / var(--tw-text-opacity, 1))}.text-violet-600{--tw-text-opacity:1;color:rgb(124 58 237 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.placeholder-white\/50::placeholder{color:rgb(255 255 255 / 0.5)}.opacity-10{opacity:0.1}.opacity-20{opacity:0.2}.opacity-90{opacity:0.9}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-cyan-300:hover{--tw-border-opacity:1;border-color:rgb(103 232 249 / var(--tw-border-opacity, 1))}.hover\:border-cyan-400:hover{--tw-border-opacity:1;border-color:rgb(34 211 238 / var(--tw-border-opacity, 1))}.hover\:border-teal-400:hover{--tw-border-opacity:1;border-color:rgb(45 212 191 / var(--tw-border-opacity, 1))}.hover\:bg-amber-200:hover{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-600:hover{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.hover\:bg-cyan-700:hover{--tw-bg-opacity:1;background-color:rgb(14 116 144 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-teal-700:hover{--tw-bg-opacity:1;background-color:rgb(15 118 110 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:bg-cyan-100:hover{--tw-bg-opacity:1;background-color:rgb(207 250 254 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-cyan-50:hover{--tw-bg-opacity:1;background-color:rgb(236 254 255 / var(--tw-bg-opacity, 1))}.hover\:bg-cyan-50\/70:hover{background-color:rgb(236 254 255 / 0.7)}.hover\:text-cyan-700:hover{--tw-text-opacity:1;color:rgb(14 116 144 / var(--tw-text-opacity, 1))}.hover\:text-emerald-700:hover{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.hover\:text-indigo-700:hover{--tw-text-opacity:1;color:rgb(67 56 202 / var(--tw-text-opacity, 1))}.hover\:text-sky-700:hover{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:text-slate-900:focus{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-cyan-400:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(34 211 238 / var(--tw-ring-opacity, 1))}.focus\:ring-cyan-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(6 182 212 / var(--tw-ring-opacity, 1))}.focus\:ring-teal-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(20 184 166 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:opacity-40:disabled{opacity:0.4}.group:hover .group-hover\:text-cyan-700{--tw-text-opacity:1;color:rgb(14 116 144 / var(--tw-text-opacity, 1))}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.lg\:px-8{padding-left:2rem;padding-right:2rem}}@media print{.print\:block{display:block}}.\[\&\>option\]\:text-slate-900>option{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}</style></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 (화면 확대 시 본문을 가리지 않도록 고정 해제) -->
+  <header class="bg-white border-b border-slate-200 relative shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center space-x-3">
+        <div class="bg-cyan-600 text-white p-2 rounded-xl shadow-md flex items-center justify-center">
+          <i class="fa-solid fa-book-open-reader text-base"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight">KNU Foundation Bangladesh (Batch 03)</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-200">세종 1권 제4과</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">제4과: 한국어를 공부해요 (기본 동사 · -아요/어요 · 을/를)</p>
+        </div>
+      </div>
+
+      <!-- 상단 액션 도구 모음 -->
+      <div class="flex items-center gap-2">
+        <button onclick="downloadHTMLFile()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-300 shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-download text-cyan-600"></i>
+          HTML 다운로드
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-print"></i>
+          A4 인쇄 / PDF 저장
+        </button>
+      </div>
+    </div>
+
+    <!-- 고품질 한국어 음성 제어 바 -->
+    <div class="bg-slate-900 text-white border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-bold">
+            <i class="fa-solid fa-volume-high animate-pulse"></i> 한국어 음성 지원 ON
+          </span>
+          <span id="audioStatusLabel" class="text-slate-300 hidden sm:inline">선택 음성: Google 한국의</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <label for="voiceSelect" class="text-slate-400 font-semibold">목소리:</label>
+            <select id="voiceSelect" onchange="selectVoiceByIndex(this.value)" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-cyan-400 max-w-[180px]"><option value="0">Google 한국의 (ko-KR)</option><option value="1">Microsoft Heami - Korean (Korean) (ko-KR)</option></select>
+          </div>
+
+          <div class="flex items-center gap-1 bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+            <button onclick="setSpeechRate(0.7)" id="rateBtnSlow" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">천천히 0.7x</button>
+            <button onclick="setSpeechRate(0.9)" id="rateBtnNormal" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-cyan-600 text-white shadow-sm transition">표준 0.9x</button>
+            <button onclick="setSpeechRate(1.05)" id="rateBtnFast" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">빠르게 1.05x</button>
+          </div>
+
+          <button onclick="stopSpeech()" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold transition active:scale-95">
+            <i class="fa-solid fa-stop mr-1"></i>정지
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인쇄 전용 헤더 -->
+  <div class="hidden print:block text-center pb-3 border-b-2 border-slate-800 mb-4">
+    <h1 class="text-xl font-black text-slate-900">세종한국어 1권 제4과: 한국어를 공부해요 (기본 동사 · -아요/어요 · 을/를)</h1>
+    <p class="text-xs text-slate-600 mt-1 bengali">
+      KNU Foundation Bangladesh Foundation Program | সেজং কোরিয়ান ১ — অধ্যায় ৪: কোরিয়ান ভাষা শিখি (মৌলিক ক্রিয়া, -아요/어요 এবং 을/를)
+    </p>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 flex-1">
+
+    <!-- 0. 강의 소개 배너 & 단원 주요 문장 -->
+    <section class="bg-gradient-to-r from-cyan-800 via-teal-700 to-sky-700 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden page-break-avoid">
+      <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="space-y-3 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold tracking-wide">
+            <i class="fa-solid fa-person-running text-amber-300"></i> 세종한국어 1권 제4과 — 어휘: 기본 동사 | 문법: -아요/어요, 을/를
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">제4과: 한국어를 공부해요</h2>
+          <p class="text-xs sm:text-sm text-cyan-100 leading-relaxed bengali">
+            অধ্যায় ৪-এ আমরা শিখব দৈনন্দিন জীবনের <strong>১০টি মৌলিক ক্রিয়া (먹어요, 읽어요, 봐요, 마셔요, 들어요, 만나요, 자요, 일해요, 요리해요, 공부해요)</strong>, এবং সবচেয়ে গুরুত্বপূর্ণ দুটি ব্যাকরণ <strong>-아요/어요</strong> ও কর্মকারক <strong>을/를</strong>!
+          </p>
+
+          <!-- 단원 핵심 도입 질문 2문장 (클릭 시 음성 재생) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button onclick="speakKorean('이 사람들은 무엇을 해요?')" class="bg-white/15 hover:bg-white/25 backdrop-blur-md rounded-2xl p-3 border border-white/25 text-left transition flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-black text-white">이 사람들은 무엇을 해요?</div>
+                <div class="text-[11px] text-amber-200 bengali font-semibold mt-0.5">এই মানুষগুলো কী করছে? (What are these people doing?)</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-amber-300 shrink-0 no-print"></i>
+            </button>
+            <button onclick="speakKorean('여러분은 오늘 무엇을 해요?')" class="bg-white/15 hover:bg-white/25 backdrop-blur-md rounded-2xl p-3 border border-white/25 text-left transition flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-black text-white">여러분은 오늘 무엇을 해요?</div>
+                <div class="text-[11px] text-amber-200 bengali font-semibold mt-0.5">আপনারা আজ কী করছেন? (What are you doing today?)</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-amber-300 shrink-0 no-print"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 직접 수정 가능한 수업 진행 일자 & 담당 강사 카드 -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center min-w-[240px] space-y-2">
+          <span class="text-xs text-cyan-200 font-medium block">수업 진행 정보 (직접 수정 가능)</span>
+
+          <div class="no-print space-y-2 text-left">
+            <div>
+              <label class="text-[10px] text-cyan-200 block mb-0.5">수업 일자:</label>
+              <input type="text" id="lessonDateInput" value="2026. 12. 03 (목)" oninput="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition">
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="text-[10px] text-cyan-200 block mb-0.5">담당 강사:</label>
+                <select id="instructorSelect" onchange="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none transition cursor-pointer [&amp;&gt;option]:text-slate-900">
+                  <option value="전현진 강사" selected="">전현진 강사</option>
+                  <option value="유충선 강사">유충선 강사</option>
+                  <option value="이종혁 강사">이종혁 강사</option>
+                  <option value="직접입력">직접 입력</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] text-cyan-200 block mb-0.5">강의 시간:</label>
+                <input type="text" id="lessonDurationInput" value="3시간" oninput="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition">
+              </div>
+            </div>
+            <input type="text" id="customInstructorInput" placeholder="강사명 직접 입력" oninput="updateLessonInfo()" class="hidden w-full bg-white/20 border border-white/30 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition" value="">
+          </div>
+
+          <div class="pt-1 border-t border-white/10 text-center">
+            <span id="displayDate" class="text-base sm:text-lg font-black block text-white">2026. 12. 03 (목)</span>
+            <span id="displayInstructor" class="text-xs text-amber-300 font-bold block mt-0.5">담당: 전현진 강사 (3시간)</span>
+          </div>
+        </div>
+      </div>
+      <div class="absolute -right-6 -bottom-8 opacity-10 text-9xl text-white pointer-events-none">
+        공부
+      </div>
+    </section>
+
+    <!-- 1. 어휘와 표현: 제4과 기본 동사 10선 + 명사-동사 연결하기 -->
+    <section class="space-y-5 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-cyan-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">1. 어휘와 표현: 기본 동사 10선 (10 Basic Action Verbs)</h3>
+          <p class="text-xs text-slate-500 bengali">카드를 클릭하면 기본형과 '-아요/어요' 활용형을 원어민 음성으로 들을 수 있습니다</p>
+        </div>
+        <button onclick="playAllVerbs()" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-play"></i> 기본 동사 10개 연속 듣기
+        </button>
+      </div>
+
+      <!-- 기본 동사 10개 그리드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="verbVocabGrid"><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-orange-600 bg-orange-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-utensils"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">-어요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">먹어요</span>
+              <span class="text-xs font-bold text-slate-400">먹다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[머거요 / meo-geo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">খাই / খাওয়া (Eat)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-emerald-600 bg-emerald-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-book-open"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">-어요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">읽어요</span>
+              <span class="text-xs font-bold text-slate-400">읽다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[일거요 / il-geo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">পড়ি / পড়া (Read)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-indigo-600 bg-indigo-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-film"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">-아요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">봐요</span>
+              <span class="text-xs font-bold text-slate-400">보다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[봐요 / bwa-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">দেখি / দেখা (Watch / See)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-amber-600 bg-amber-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-mug-hot"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">-어요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">마셔요</span>
+              <span class="text-xs font-bold text-slate-400">마시다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[마셔요 / ma-syeo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">পান করি (Drink)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-rose-600 bg-rose-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-headphones"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-rose-100 text-rose-700 border-rose-200">ㄷ불규칙</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">들어요</span>
+              <span class="text-xs font-bold text-slate-400">듣다 ★</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[드러요 / deu-reo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">শুনি / শোনা (Listen)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-sky-600 bg-sky-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-handshake"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">-아요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">만나요</span>
+              <span class="text-xs font-bold text-slate-400">만나다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[만나요 / man-na-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">দেখা করি (Meet)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-violet-600 bg-violet-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-bed"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">-아요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">자요</span>
+              <span class="text-xs font-bold text-slate-400">자다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[자요 / ja-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">ঘুমাই / ঘুমানো (Sleep)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-slate-600 bg-slate-100 flex items-center justify-center text-base">
+              <i class="fa-solid fa-briefcase"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">해요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">일해요</span>
+              <span class="text-xs font-bold text-slate-400">일하다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[이래요 / i-rae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">কাজ করি (Work)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-red-600 bg-red-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-fire-burner"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">해요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">요리해요</span>
+              <span class="text-xs font-bold text-slate-400">요리하다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[요리해요 / yo-ri-hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">রান্না করি (Cook)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group">
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl text-cyan-600 bg-cyan-50 flex items-center justify-center text-base">
+              <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-cyan-50 text-cyan-800 border-cyan-200">해요</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">공부해요</span>
+              <span class="text-xs font-bold text-slate-400">공부하다</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">[공부해요 / gong-bu-hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">পড়াশোনা করি (Study)</div>
+          </div>
+        </div></div>
+
+      <!-- 1-2. 알맞은 것을 연결해 보세요 (교재 연습문제 2번 인터랙티브 구현) -->
+      <div class="bg-white rounded-2xl p-5 border-2 border-cyan-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <h4 class="text-sm sm:text-base font-black text-slate-900">1-2. 알맞은 것을 연결해 보세요 (명사 + 동사 매칭 연습)</h4>
+            <p class="text-xs text-slate-500 bengali">왼쪽 명사를 클릭한 뒤, 알맞은 오른쪽 동사를 클릭해 연결해 보세요 (বাম দিকের শব্দ ও ডান দিকের ক্রিয়া মেলান)</p>
+          </div>
+          <button onclick="resetMatchGame()" class="no-print px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> 다시 연결하기
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-6 max-w-2xl mx-auto items-center" id="matchGameArea">
+          <div class="space-y-2.5" id="matchLeftCol"><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span>1) 책</span><span class="w-3 h-3 rounded-full bg-slate-400"></span></button><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span>2) 영화</span><span class="w-3 h-3 rounded-full bg-slate-400"></span></button><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span>3) 친구</span><span class="w-3 h-3 rounded-full bg-slate-400"></span></button><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span>4) 한국어</span><span class="w-3 h-3 rounded-full bg-slate-400"></span></button></div>
+          <div class="space-y-2.5" id="matchRightCol"><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span class="w-3 h-3 rounded-full bg-slate-400"></span><span>봐요</span></button><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span class="w-3 h-3 rounded-full bg-slate-400"></span><span>읽어요</span></button><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span class="w-3 h-3 rounded-full bg-slate-400"></span><span>만나요</span></button><button class="w-full p-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition"><span class="w-3 h-3 rounded-full bg-slate-400"></span><span>공부해요</span></button></div>
+        </div>
+        <div id="matchFeedback" class="text-center text-xs font-bold text-slate-500 bengali">
+          예시: <strong>책 → 읽어요</strong> (책을 읽어요 — বই পড়ি)
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 핵심 문법 2종 (방글라데시어 বাংলা 상세 해설) -->
+    <section class="space-y-5 page-break-avoid">
+      <div class="flex items-center gap-2 border-l-4 border-rose-600 pl-3">
+        <h3 class="text-lg font-black text-slate-900">2. 제4과 핵심 문법 (Key Grammar) — বিস্তারিত বাংলা ব্যাখ্যা</h3>
+        <span class="text-xs text-slate-500 bengali">문법 ① '-아요/어요/해요' 활용 원리 및 문법 ② 목적격 조사 '을/를'</span>
+      </div>
+
+      <!-- 문법 ① -아요 / 어요 / 해요 (가장 중요한 문법이므로 전체 폭 카드로 상세히 구성) -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-cyan-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <span class="text-lg font-black text-cyan-950">문법 ① 동사/형용사 + -아요 / -어요 / 해요 (일상 존댓말 현재형)</span>
+          <span class="px-3 py-1 rounded-full bg-cyan-100 text-cyan-800 text-xs font-bold">Informal Polite Present Tense</span>
+        </div>
+
+        <!-- 교재 문법 표 그대로 반영 (공부하다 → 공부해요 정확히 표기 + 운동하다 추가) -->
+        <div class="overflow-x-auto text-xs sm:text-sm">
+          <table class="w-full text-center border-collapse border border-slate-200 rounded-xl overflow-hidden">
+            <thead>
+              <tr class="bg-cyan-600 text-white font-black">
+                <th class="border border-cyan-500 py-3 px-3 w-1/3">① -아요<br><span class="text-xs font-semibold text-cyan-100">(어간 끝 모음이 ㅏ / ㅗ O)</span></th>
+                <th class="border border-cyan-500 py-3 px-3 w-1/3">② -어요<br><span class="text-xs font-semibold text-cyan-100">(어간 끝 모음이 ㅏ / ㅗ X)</span></th>
+                <th class="border border-cyan-500 py-3 px-3 w-1/3">③ 해요<br><span class="text-xs font-semibold text-cyan-100">(~하다 동사)</span></th>
+              </tr>
+            </thead>
+            <tbody class="font-bold text-slate-800 bg-white">
+              <tr>
+                <td class="border border-slate-200 py-3 px-3 space-y-1.5">
+                  <div onclick="speakKorean('가다, 가요')" class="cursor-pointer hover:text-cyan-700">가다 → <span class="text-cyan-700 font-black">가요</span> <span class="text-[11px] font-normal text-slate-400">(ㅏ+ㅏ=ㅏ)</span></div>
+                  <div onclick="speakKorean('보다, 봐요')" class="cursor-pointer hover:text-cyan-700">보다 → <span class="text-cyan-700 font-black">봐요</span> <span class="text-[11px] font-normal text-slate-400">(ㅗ+ㅏ=ㅘ)</span></div>
+                  <div onclick="speakKorean('만나다, 만나요')" class="cursor-pointer hover:text-cyan-700">만나다 → <span class="text-cyan-700 font-black">만나요</span> <span class="text-[11px] font-normal text-slate-400">(ㅏ+ㅏ=ㅏ)</span></div>
+                  <div onclick="speakKorean('자다, 자요')" class="cursor-pointer hover:text-cyan-700">자다 → <span class="text-cyan-700 font-black">자요</span> <span class="text-[11px] font-normal text-slate-400">(ㅏ+ㅏ=ㅏ)</span></div>
+                </td>
+                <td class="border border-slate-200 py-3 px-3 space-y-1.5">
+                  <div onclick="speakKorean('먹다, 먹어요')" class="cursor-pointer hover:text-indigo-700">먹다 → <span class="text-indigo-700 font-black">먹어요</span> <span class="text-[11px] font-normal text-slate-400">[머거요]</span></div>
+                  <div onclick="speakKorean('읽다, 읽어요')" class="cursor-pointer hover:text-indigo-700">읽다 → <span class="text-indigo-700 font-black">읽어요</span> <span class="text-[11px] font-normal text-slate-400">[일거요]</span></div>
+                  <div onclick="speakKorean('마시다, 마셔요')" class="cursor-pointer hover:text-indigo-700">마시다 → <span class="text-indigo-700 font-black">마셔요</span> <span class="text-[11px] font-normal text-slate-400">(ㅣ+ㅓ=ㅕ)</span></div>
+                  <div onclick="speakKorean('듣다, 들어요')" class="cursor-pointer text-rose-700 bg-rose-50 rounded-lg py-0.5">*듣다 → <span class="font-black underline">들어요</span> <span class="text-[11px] font-normal">(ㄷ 불규칙!)</span></div>
+                </td>
+                <td class="border border-slate-200 py-3 px-3 space-y-1.5">
+                  <div onclick="speakKorean('일하다, 일해요')" class="cursor-pointer hover:text-emerald-700">일하다 → <span class="text-emerald-700 font-black">일해요</span> <span class="text-[11px] font-normal text-slate-400">[이래요]</span></div>
+                  <div onclick="speakKorean('공부하다, 공부해요')" class="cursor-pointer hover:text-emerald-700">공부하다 → <span class="text-emerald-700 font-black">공부해요</span></div>
+                  <div onclick="speakKorean('요리하다, 요리해요')" class="cursor-pointer hover:text-emerald-700">요리하다 → <span class="text-emerald-700 font-black">요리해요</span></div>
+                  <div onclick="speakKorean('운동하다, 운동해요')" class="cursor-pointer hover:text-emerald-700">운동하다 → <span class="text-emerald-700 font-black">운동해요</span></div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 방글라데시어(বাংলা) 초상세 문법 해설 박스 -->
+        <div class="p-4 sm:p-5 rounded-2xl bg-cyan-50/80 border border-cyan-200 text-cyan-950 text-xs sm:text-sm bengali space-y-3 leading-relaxed">
+          <div class="font-black text-cyan-900 text-sm flex items-center gap-1.5">
+            <i class="fa-solid fa-language text-cyan-600 text-base"></i>
+            বাংলায় বিস্তারিত ব্যাকরণ ব্যাখ্যা (Detailed Bangla Explanation: -아요 / -어요 / 해요)
+          </div>
+          <p>
+            কোরিয়ান ভাষার অভিধানে (Dictionary form) প্রতিটি ক্রিয়া <strong>'다'</strong> দিয়ে শেষ হয় (যেমন: 먹다, 보다, 공부하다)। দৈনন্দিন জীবনে ভদ্রভাবে কথা বলতে (Present Polite Tense) প্রথমে শেষের <strong>'다' বাদ দিতে হয়</strong> (যা থাকে তাকে <strong>মূল ধাতু বা Stem</strong> বলে), তারপর নিচের ৩টি নিয়ম অনুযায়ী <strong>-아요, -어요</strong> বা <strong>해요</strong> যুক্ত করতে হয়:
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1 text-xs">
+            <div class="bg-white p-3.5 rounded-xl border border-cyan-200 space-y-1.5">
+              <div class="font-black text-cyan-800">নিয়ম ১: -아요 (যখন স্বরবর্ণ ㅏ বা ㅗ থাকে)</div>
+              <p>মূল ধাতুর (Stem) শেষ অক্ষরে <strong>'ㅏ'</strong> বা <strong>'ㅗ'</strong> স্বরবর্ণ থাকলে <strong>'-아요'</strong> যুক্ত হয়।</p>
+              <ul class="list-disc list-inside space-y-0.5 text-slate-700 font-semibold">
+                <li><strong>가</strong>다 → 가 + 아요 → <strong>가요</strong> (দুটি 'ㅏ' মিশে একটি হয়)</li>
+                <li><strong>보</strong>다 → 보 + 아요 → <strong>봐요</strong> ('ㅗ + ㅏ' মিলে 'ㅘ' হয়)</li>
+                <li>만<strong>나</strong>다 → 만나 + 아요 → <strong>만나요</strong></li>
+              </ul>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-indigo-200 space-y-1.5">
+              <div class="font-black text-indigo-800">নিয়ম ২: -어요 (ㅏ বা ㅗ ছাড়া অন্য স্বরবর্ণ)</div>
+              <p>শেষ অক্ষরে <strong>'ㅏ, ㅗ'</strong> ছাড়া অন্য যেকোনো স্বরবর্ণ (ㅓ, ㅜ, ㅡ, ㅣ ইত্যাদি) থাকলে <strong>'-어요'</strong> যুক্ত হয়।</p>
+              <ul class="list-disc list-inside space-y-0.5 text-slate-700 font-semibold">
+                <li><strong>먹</strong>다 → 먹 + 어요 → <strong>먹어요</strong> [머거요]</li>
+                <li>마<strong>시</strong>다 → 마시 + 어요 → <strong>마셔요</strong> ('ㅣ+ㅓ = ㅕ')</li>
+                <li class="text-rose-700"><strong>★ ব্যতিক্রম (ㄷ Irregular):</strong> <strong>듣</strong>다 → 'ㄷ' বদলে 'ㄹ' হয় → <strong>들어요</strong> [드러요]!</li>
+              </ul>
+            </div>
+            <div class="bg-white p-3.5 rounded-xl border border-emerald-200 space-y-1.5">
+              <div class="font-black text-emerald-800">নিয়ম ৩: 해요 (যখন '~하다' দিয়ে শেষ হয়)</div>
+              <p>কোনো ক্রিয়ার শেষে <strong>'하다'</strong> থাকলে কোনো চিন্তা ছাড়াই <strong>'하다'</strong> বদলে সরাসরি <strong>'해요'</strong> বসিয়ে দিন!</p>
+              <ul class="list-disc list-inside space-y-0.5 text-slate-700 font-semibold">
+                <li>공부<strong>하다</strong> → 공부<strong>해요</strong> (পড়াশোনা করি)</li>
+                <li>요리<strong>하다</strong> → 요리<strong>해요</strong> (রান্না করি)</li>
+                <li>일<strong>하다</strong> → 일<strong>해요</strong> (কাজ করি)</li>
+              </ul>
+            </div>
+          </div>
+          <p class="text-xs font-bold text-cyan-900 bg-white/80 p-2.5 rounded-xl border border-cyan-200">
+            <i class="fa-solid fa-circle-info text-cyan-600 mr-1"></i>
+            <strong>গুরুত্বপূর্ণ টিপস:</strong> প্রশ্ন (?) এবং উত্তর (.) দুটোতেই <strong>'-아요/어요'</strong> একই থাকে! শুধু প্রশ্ন করার সময় বাক্যের শেষে সুর ওপরে তুলবেন (<strong>음악을 들어요? ↗</strong>), আর উত্তরে সুর নিচে নামাবেন (<strong>네, 음악을 들어요. ↘</strong>)।
+          </p>
+        </div>
+      </div>
+
+      <!-- 문법 ② 을 / 를 (교재 이미지 4 반영 + 방글라 SOV 어순 비교 해설) -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-indigo-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <span class="text-lg font-black text-indigo-950">문법 ② 명사 + 을 / 를 (목적격 조사)</span>
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Object Particle</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <!-- 교재 표 그대로 반영 (5 cols) -->
+          <div class="lg:col-span-5 overflow-x-auto text-xs sm:text-sm">
+            <table class="w-full text-center border-collapse border border-slate-200">
+              <tbody>
+                <tr>
+                  <td class="bg-cyan-600 text-white font-black py-4 px-3 w-2/5 border border-cyan-500">
+                    <div class="text-xl">을</div>
+                    <div class="text-xs font-semibold text-cyan-100 mt-0.5">(받침 O)</div>
+                  </td>
+                  <td class="bg-white py-3 px-4 border border-slate-200 font-bold text-slate-800 space-y-1.5">
+                    <div onclick="speakKorean('책, 책을')" class="cursor-pointer hover:text-cyan-700">책 → <span class="text-cyan-700 font-black">책을</span> <span class="text-[11px] font-normal text-slate-400">[채글]</span></div>
+                    <div onclick="speakKorean('꽃, 꽃을')" class="cursor-pointer hover:text-cyan-700">꽃 → <span class="text-cyan-700 font-black">꽃을</span> <span class="text-[11px] font-normal text-slate-400">[꼬츨]</span></div>
+                    <div onclick="speakKorean('게임, 게임을')" class="cursor-pointer hover:text-cyan-700">게임 → <span class="text-cyan-700 font-black">게임을</span> <span class="text-[11px] font-normal text-slate-400">[게이믈]</span></div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="bg-sky-600 text-white font-black py-4 px-3 border border-sky-500">
+                    <div class="text-xl">를</div>
+                    <div class="text-xs font-semibold text-sky-100 mt-0.5">(받침 X)</div>
+                  </td>
+                  <td class="bg-white py-3 px-4 border border-slate-200 font-bold text-slate-800 space-y-1.5">
+                    <div onclick="speakKorean('영화, 영화를')" class="cursor-pointer hover:text-sky-700">영화 → <span class="text-sky-700 font-black">영화를</span></div>
+                    <div onclick="speakKorean('친구, 친구를')" class="cursor-pointer hover:text-sky-700">친구 → <span class="text-sky-700 font-black">친구를</span></div>
+                    <div onclick="speakKorean('불고기, 불고기를')" class="cursor-pointer hover:text-sky-700">불고기 → <span class="text-sky-700 font-black">불고기를</span></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 방글라데시어 상세 설명 (7 cols) -->
+          <div class="lg:col-span-7 p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200 text-indigo-950 text-xs sm:text-sm bengali space-y-2.5 leading-relaxed">
+            <div class="font-black text-indigo-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-language text-indigo-600 text-base"></i>
+              বাংলায় বিস্তারিত ব্যাকরণ ব্যাখ্যা (Object Particle: 을 / 를)
+            </div>
+            <p>
+              <strong>'을/를'</strong> হলো কর্মকারক পার্টিকেল (Object Particle)। ক্রিয়ার কাজটি যার ওপর করা হয় (যেমন: <em>কী</em> পড়ি? <em>কাকে</em> দেখা করি?), সেই বিশেষ্যের (Object Noun) শেষে এটি বসে।
+            </p>
+            <ul class="list-disc list-inside space-y-1 font-semibold text-xs">
+              <li>শেষ অক্ষরে <strong>বাৎছিম (받침) থাকলে → '을'</strong> বসে। (책<strong>을</strong> 읽어요, 음악<strong>을</strong> 들어요, 밥<strong>을</strong> 먹어요)</li>
+              <li>শেষ অক্ষরে <strong>বাৎছিম (받침) না থাকলে → '를'</strong> বসে। (한국어<strong>를</strong> 공부해요, 영화<strong>를</strong> 봐요, 친구<strong>를</strong> 만나요)</li>
+            </ul>
+            <div class="bg-white p-3 rounded-xl border border-indigo-200 text-xs space-y-1">
+              <div class="font-black text-emerald-800">★ বাংলা ও কোরিয়ান বাক্যের গঠন একদম এক! (SOV Order)</div>
+              <div class="text-slate-700">
+                <strong>বাংলা:</strong> আমি (Subject) + কোরিয়ান ভাষা (Object) + শিখি (Verb)<br>
+                <strong>한국어:</strong> 저는 (Subject) + 한국어<strong>를</strong> (Object) + 공부해요 (Verb)
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 누적 어휘 총동원! 제4과 확장 질문 & 대답 연습 (교재 질문 패턴 + 1~3과·한글 어휘 확장) -->
+    <section class="space-y-5 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-teal-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">3. 누적 어휘 확장 연습: "지금 무엇을 해요?" (Expanded Q&amp;A Drill)</h3>
+          <p class="text-xs text-slate-500 bengali">교재 핵심 질문('지금 무엇을 해요?', '지금 음악을 들어요?', '오늘 일해요?')과 그동안 배운 단어를 결합해 확장 연습하세요</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl border border-teal-300 text-xs font-bold text-teal-900 cursor-pointer select-none shadow-sm">
+            <input type="checkbox" id="hideExpandedAnswerToggle" onchange="renderExpandedPractice()" class="rounded text-teal-600 focus:ring-teal-500">
+            <span>대답 숨기기 (말하기 테스트)</span>
+          </label>
+          <button onclick="playExpandedSetAudio()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-play"></i> 현재 탭 연속 듣기
+          </button>
+        </div>
+      </div>
+
+      <!-- 확장 연습 카테고리 탭 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 no-print">
+        <button onclick="setExpandedTab('STUDY_LEISURE')" id="expTab_STUDY_LEISURE" class="p-3 rounded-2xl border-2 border-teal-600 bg-teal-600 text-white text-left transition shadow-sm">
+          <div class="text-xs font-black">① 공부 · 여가 활동 ('무엇을 해요?')</div>
+          <div class="text-[11px] opacity-90 mt-0.5">한국어·책·영화·음악·게임·일 (6세트)</div>
+        </button>
+        <button onclick="setExpandedTab('FOOD_DRINK')" id="expTab_FOOD_DRINK" class="p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">② 음식 · 음료 (먹어요·마셔요·요리해요)</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">불고기·밥·사과·빵·물·우유·커피·주스 (6세트)</div>
+        </button>
+        <button onclick="setExpandedTab('PEOPLE_DAILY')" id="expTab_PEOPLE_DAILY" class="p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">③ 사람 만나기 &amp; 네/아니요 대답</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">친구·선생님·동생·형 + 일해요/자요 (6세트)</div>
+        </button>
+      </div>
+
+      <div id="expandedPracticeGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"><div id="expCard_0" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">1. 교재 핵심 질문 ①</span>
+            <button onclick="speakKorean('지금 무엇을 해요? 한국어를 공부해요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('지금 무엇을 해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>지금 무엇을 해요?
+            </div>
+            <div id="expAns_0" onclick="speakKorean('한국어를 공부해요.')" class=" cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>한국어를 공부해요.
+            </div>
+            <button id="expRevealBtn_0" onclick="toggleExpandedReveal(0)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[Ji-geum mu-eo-seul hae-yo? Han-gu-geo-reul gong-bu-hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">এখন কী করছেন? — কোরিয়ান ভাষা শিখছি।</div>
+          </div>
+        </div><div id="expCard_1" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">2. 교재 핵심 질문 ② (ㄷ불규칙)</span>
+            <button onclick="speakKorean('지금 음악을 들어요? 네, 음악을 들어요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('지금 음악을 들어요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>지금 음악을 들어요?
+            </div>
+            <div id="expAns_1" onclick="speakKorean('네, 음악을 들어요.')" class=" cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>네, 음악을 들어요.
+            </div>
+            <button id="expRevealBtn_1" onclick="toggleExpandedReveal(1)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[Ji-geum eu-ma-geul deu-reo-yo? Ne, eu-ma-geul deu-reo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">এখন কি গান শুনছেন? — হ্যাঁ, গান শুনছি।</div>
+          </div>
+        </div><div id="expCard_2" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">3. 교재 핵심 질문 ③ (네/아니요)</span>
+            <button onclick="speakKorean('오늘 일해요? 아니요, 오늘 일 안 해요. 책을 읽어요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('오늘 일해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>오늘 일해요?
+            </div>
+            <div id="expAns_2" onclick="speakKorean('아니요, 오늘 일 안 해요. 책을 읽어요.')" class=" cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요, 오늘 일 안 해요. 책을 읽어요.
+            </div>
+            <button id="expRevealBtn_2" onclick="toggleExpandedReveal(2)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[O-neul i-rae-yo? A-ni-yo, chae-geul il-geo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">আজ কি কাজ করছেন? — না, বই পড়ছি।</div>
+          </div>
+        </div><div id="expCard_3" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">4. 4과 목적격 조사 '를'</span>
+            <button onclick="speakKorean('지금 무엇을 해요? 한국 영화를 봐요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('지금 무엇을 해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>지금 무엇을 해요?
+            </div>
+            <div id="expAns_3" onclick="speakKorean('한국 영화를 봐요.')" class=" cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>한국 영화를 봐요.
+            </div>
+            <button id="expRevealBtn_3" onclick="toggleExpandedReveal(3)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[Ji-geum mu-eo-seul hae-yo? Han-guk yeong-hwa-reul bwa-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">এখন কী করছেন? — কোরিয়ান সিনেমা দেখছি।</div>
+          </div>
+        </div><div id="expCard_4" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">5. 4과 목적격 조사 '을'</span>
+            <button onclick="speakKorean('동생은 지금 무엇을 해요? 동생은 게임을 해요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('동생은 지금 무엇을 해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>동생은 지금 무엇을 해요?
+            </div>
+            <div id="expAns_4" onclick="speakKorean('동생은 게임을 해요.')" class=" cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>동생은 게임을 해요.
+            </div>
+            <button id="expRevealBtn_4" onclick="toggleExpandedReveal(4)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[Dong-saeng-eun ge-i-meul hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">ছোট ভাই এখন কী করছে? — গেম খেলছে।</div>
+          </div>
+        </div><div id="expCard_5" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">6. 3과·4과 어휘 연계</span>
+            <button onclick="speakKorean('교실에서 무엇을 해요? 공책을 봐요. 그리고 한국어를 공부해요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('교실에서 무엇을 해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>교실에서 무엇을 해요?
+            </div>
+            <div id="expAns_5" onclick="speakKorean('공책을 봐요. 그리고 한국어를 공부해요.')" class=" cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>공책을 봐요. 그리고 한국어를 공부해요.
+            </div>
+            <button id="expRevealBtn_5" onclick="toggleExpandedReveal(5)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[Gong-chae-geul bwa-yo. Han-gu-geo-reul gong-bu-hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">শ্রেণিকক্ষে কী করছেন? — খাতা দেখছি এবং কোরিয়ান পড়ছি।</div>
+          </div>
+        </div></div>
+    </section>
+
+    <!-- 4. 실시간 동작 문장 말하기 연습기 (자동 을/를 결합 + 한글 숨기기 테스트) -->
+    <section class="bg-gradient-to-br from-cyan-50 via-white to-sky-50 rounded-3xl p-5 sm:p-6 border-2 border-cyan-300 shadow-sm space-y-4 no-print page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-200/70 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-cyan-950 flex items-center gap-2">
+            <i class="fa-solid fa-microphone-lines text-cyan-600"></i>
+            4. 실시간 문장 말하기 연습기 (Live Action Sentence Builder)
+          </h3>
+          <p class="text-xs text-slate-600 bengali">
+            주어 · 시간 · 목적어(누적 어휘) · 동사를 고르면 '을/를'과 '-아요/어요'가 자동 완성됩니다
+          </p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl border border-cyan-300 text-xs font-bold text-cyan-900 cursor-pointer select-none shadow-sm">
+          <input type="checkbox" id="hideSimSentenceToggle" onchange="updateActionTrainer()" class="rounded text-cyan-600 focus:ring-cyan-500">
+          <span>정답 문장 숨기기 (학생 말하기 테스트)</span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+        <div>
+          <label class="font-bold text-slate-700 block mb-1">누가 (주어):</label>
+          <select id="simSubj" onchange="updateActionTrainer()" class="w-full bg-white border border-cyan-200 rounded-xl px-2.5 py-2 font-bold text-slate-900">
+            <option value="저는">저는 (আমি)</option>
+            <option value="친구는">친구는 (বন্ধু)</option>
+            <option value="동생은">동생은 (ছোট ভাই/বোন)</option>
+            <option value="형은">형은 (বড় ভাই)</option>
+            <option value="어머니는">어머니는 (মা)</option>
+            <option value="라만 씨는">라만 씨는 (রহমান)</option>
+            <option value="수마이야 씨는">수마이야 씨는 (সুমাইয়া)</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-bold text-slate-700 block mb-1">언제 (시간):</label>
+          <select id="simTime" onchange="updateActionTrainer()" class="w-full bg-white border border-cyan-200 rounded-xl px-2.5 py-2 font-bold text-slate-900">
+            <option value="지금">지금 (এখন)</option>
+            <option value="오늘">오늘 (আজ)</option>
+            <option value="">(생략)</option>
+          </select>
+        </div>
+        <div class="col-span-2">
+          <label class="font-bold text-slate-700 block mb-1">무엇을 해요? (목적어 + 동사 조합):</label>
+          <select id="simAction" onchange="updateActionTrainer()" class="w-full bg-white border border-cyan-200 rounded-xl px-2.5 py-2 font-bold text-slate-900">
+            <optgroup label="공부 · 읽기 · 보기 · 듣기">
+              <option value="한국어를 공부해요|কোরিয়ান ভাষা শিখছি/পড়ছি">한국어를 공부해요 (공부하다)</option>
+              <option value="책을 읽어요|বই পড়ছি">책을 읽어요 (읽다)</option>
+              <option value="영화를 봐요|সিনেমা দেখছি">영화를 봐요 (보다)</option>
+              <option value="꽃을 봐요|ফুল দেখছি">꽃을 봐요 (보다)</option>
+              <option value="음악을 들어요|গান শুনছি">음악을 들어요 (듣다 ★)</option>
+              <option value="게임을 해요|গেম খেলছি">게임을 해요 (하다)</option>
+            </optgroup>
+            <optgroup label="먹기 · 마시기 · 요리 (6과 어휘)">
+              <option value="밥을 먹어요|ভাত খাচ্ছি">밥을 먹어요 (먹다)</option>
+              <option value="불고기를 먹어요|বুলগোগি খাচ্ছি">불고기를 먹어요 (먹다)</option>
+              <option value="사과를 먹어요|আপেল খাচ্ছি">사과를 먹어요 (먹다)</option>
+              <option value="빵을 먹어요|পাউরুটি খাচ্ছি">빵을 먹어요 (먹다)</option>
+              <option value="물을 마셔요|পানি পান করছি">물을 마셔요 (마시다)</option>
+              <option value="커피를 마셔요|কফি পান করছি">커피를 마셔요 (마시다)</option>
+              <option value="우유를 마셔요|দুধ পান করছি">우유를 마셔요 (마시다)</option>
+              <option value="한국 음식을 요리해요|কোরিয়ান খাবার রান্না করছি">한국 음식을 요리해요 (요리하다)</option>
+            </optgroup>
+            <optgroup label="만나기 · 일하기 · 자기">
+              <option value="친구를 만나요|বন্ধুর সাথে দেখা করছি">친구를 만나요 (만나다)</option>
+              <option value="선생님을 만나요|শিক্ষকের সাথে দেখা করছি">선생님을 만나요 (만나다)</option>
+              <option value="일해요|কাজ করছি">일해요 (일하다)</option>
+              <option value="자요|ঘুমাচ্ছি">자요 (자다)</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="flex items-end">
+          <button onclick="randomizeActionTrainer()" class="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-shuffle mr-1"></i> 랜덤 출제
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border-2 border-dashed border-cyan-300 shadow-inner text-center space-y-2.5">
+        <div id="simPromptBangla" class="text-sm font-bold text-emerald-800 bengali">আমি এখন কোরিয়ান ভাষা শিখছি/পড়ছি।</div>
+        <div id="simKoreanSentence" class="text-2xl sm:text-3xl font-black text-cyan-900 tracking-wide">저는 지금 한국어를 공부해요.</div>
+        <button id="revealSimBtn" onclick="revealActionSentence()" class="hidden px-4 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-xl text-xs font-bold border border-amber-300 transition">
+          <i class="fa-solid fa-eye mr-1"></i> 정답 한국어 문장 보기
+        </button>
+        <div class="pt-1">
+          <button onclick="speakActionTrainer()" class="inline-flex items-center gap-2 px-5 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-black shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-volume-high"></i> 원어민 발음으로 듣기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 실전 대화문 (연속 듣기) & 쓰기 연습 캔버스 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 page-break-avoid">
+      <!-- 실전 대화문 (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <span class="font-black text-sm text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-comments text-cyan-600"></i> 5. 실전 대화문: 지금 무엇을 해요?
+          </span>
+          <button onclick="playFullDialogue()" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-play"></i> 대화 전체 연속 듣기
+          </button>
+        </div>
+        <div class="space-y-2.5 text-xs" id="dialogueList"><div id="dialogueRow_0" class="p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-cyan-100 text-cyan-800">라만</span>
+              <span class="text-sm font-black text-slate-900">민수 씨, 지금 무엇을 해요?</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Min-su ssi, ji-geum mu-eo-seul hae-yo?]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">মিনসু সাহেব, এখন কী করছেন?</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_1" class="p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-emerald-100 text-emerald-800">민수</span>
+              <span class="text-sm font-black text-slate-900">한국어 책을 읽어요. 라만 씨는 지금 음악을 들어요?</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Han-gu-geo chae-geul il-geo-yo. Eu-ma-geul deu-reo-yo?]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">কোরিয়ান বই পড়ছি। রহমান সাহেব কি এখন গান শুনছেন?</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_2" class="p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-cyan-100 text-cyan-800">라만</span>
+              <span class="text-sm font-black text-slate-900">네, 음악을 들어요. 그리고 커피를 마셔요.</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Ne, eu-ma-geul deu-reo-yo. Keo-pi-reul ma-syeo-yo]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">হ্যাঁ, গান শুনছি। আর কফি পান করছি।</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_3" class="p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-emerald-100 text-emerald-800">민수</span>
+              <span class="text-sm font-black text-slate-900">라만 씨, 오늘 일해요?</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Ra-man ssi, o-neul i-rae-yo?]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">রহমান সাহেব, আজ কি কাজ করছেন?</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_4" class="p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-cyan-100 text-cyan-800">라만</span>
+              <span class="text-sm font-black text-slate-900">아니요, 오늘 친구를 만나요. 그리고 영화를 봐요.</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[A-ni-yo, o-neul chin-gu-reul man-na-yo. Yeong-hwa-reul bwa-yo]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">না, আজ বন্ধুর সাথে দেখা করব। আর সিনেমা দেখব।</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_5" class="p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-emerald-100 text-emerald-800">민수</span>
+              <span class="text-sm font-black text-slate-900">와, 좋아요! 저는 저녁에 불고기를 요리해요.</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Wa, jo-a-yo! Jeo-neun bul-go-gi-reul yo-ri-hae-yo]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">বাহ, দারুণ! আমি রাতে বুলগোগি রান্না করব।</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div></div>
+      </div>
+
+      <!-- 쓰기 캔버스 (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 no-print">
+        <div class="flex items-center justify-between">
+          <span class="font-black text-sm text-slate-900"><i class="fa-solid fa-pen-nib text-cyan-600 mr-1.5"></i>핵심 문장 쓰기 연습</span>
+          <button onclick="clearCanvas()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition">
+            <i class="fa-solid fa-eraser mr-1"></i>지우기
+          </button>
+        </div>
+
+        <div class="relative w-full h-40 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden flex items-center justify-center shadow-inner">
+          <div class="absolute inset-0 pointer-events-none flex flex-col justify-center p-4 opacity-20">
+            <div class="w-full border-b-2 border-dashed border-slate-500"></div>
+          </div>
+          <span id="canvasGuideText" class="absolute text-slate-200 text-2xl sm:text-3xl font-black select-none pointer-events-none">한국어를 공부해요.</span>
+          <canvas id="paintCanvas" class="relative z-10 w-full h-full cursor-crosshair touch-none" width="1684" height="314"></canvas>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="writingSentencePicker"><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-cyan-600 text-white border-cyan-600 shadow-sm">한국어를 공부해요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">지금 무엇을 해요?</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">음악을 들어요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">친구를 만나요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">불고기를 먹어요.</button></div>
+      </div>
+    </section>
+
+    <!-- 6. 망각 방지 대규모 반복 학습 퀴즈 센터 (총 4개 파트, 60문항) -->
+    <section class="space-y-4 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-rose-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">6. 망각 방지 대규모 반복 학습 퀴즈 센터 (총 60문항!)</h3>
+          <p class="text-xs text-slate-500 bengali">1~3과 누적 복습부터 4과 기본 동사 10개, -아요/어요·을/를 문법, 원어민 청취 평가까지 정복하세요</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-mono">
+            전체 누적 정답: <span id="globalCorrectCount">0</span> / 60
+          </span>
+        </div>
+      </div>
+
+      <!-- 4개 파트 선택 탭 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 no-print">
+        <button onclick="switchQuizPart('PART1')" id="tab_PART1" class="quiz-tab-btn p-3 rounded-2xl border-2 border-cyan-600 bg-cyan-600 text-white text-left transition shadow-sm">
+          <div class="text-xs font-black">Part 1: 1~3과 누적 복습</div>
+          <div class="text-[11px] opacity-90 mt-0.5">위치·이/그/저·한자어 수 (15문제)</div>
+        </button>
+        <button onclick="switchQuizPart('PART2')" id="tab_PART2" class="quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">Part 2: 기본 동사 10개 어휘</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">먹어요·들어요·공부해요 (15문제)</div>
+        </button>
+        <button onclick="switchQuizPart('PART3')" id="tab_PART3" class="quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">Part 3: -아요/어요 &amp; 을/를</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">문법 활용+방글라 해설 (18문제)</div>
+        </button>
+        <button onclick="switchQuizPart('PART4')" id="tab_PART4" class="quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">Part 4: 원어민 청취 평가</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">동작·일상 대화 듣기 (12문제)</div>
+        </button>
+      </div>
+
+      <!-- 인터랙티브 퀴즈 풀이 무대 -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-md space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="activePartBadge" class="px-3 py-1 rounded-lg bg-cyan-100 text-cyan-900 font-black text-xs">Part 1: 1~3과 누적 복습</span>
+            <span id="activeQuestionCounter" class="text-xs font-black text-slate-600 font-mono">문제 1 / 15</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="partScoreBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold font-mono">현재 파트 정답: 0개</span>
+            <button onclick="resetCurrentPart()" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300 transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i>파트 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 진행 바 -->
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="bg-cyan-600 h-full transition-all duration-300" style="width: 7%"></div>
+        </div>
+
+        <!-- 문제 제시 박스 -->
+        <div class="text-center py-6 px-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+          <span id="quizSubTag" class="inline-block px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-500">제3과 위치 조사 복습</span>
+          <div id="quizPromptText" class="text-xs font-bold text-slate-600 bengali">빈칸에 알맞은 위치 조사를 고르세요</div>
+          <div id="quizMainDisplay" class="text-2xl sm:text-4xl font-black text-slate-900 tracking-wide py-1">책이 책상 위( ___ ) 있어요.</div>
+
+          <div id="listeningPlayBox" class="hidden pt-2 no-print">
+            <button onclick="playActiveQuizAudio()" class="inline-flex items-center gap-2 px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-sm font-black shadow-lg transition active:scale-95">
+              <i class="fa-solid fa-volume-high text-base"></i> 한국어 음성 듣기 (Play Audio)
+            </button>
+          </div>
+        </div>
+
+        <!-- 4지선다 보기 -->
+        <div id="quizOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">1</span>
+          <span>는</span>
+        </button><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">2</span>
+          <span>를</span>
+        </button><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">3</span>
+          <span>에</span>
+        </button><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">4</span>
+          <span>을</span>
+        </button></div>
+
+        <!-- 정답 확인 및 방글라 해설 피드백 -->
+        <div id="quizFeedbackBox" class="hidden p-4 rounded-2xl border text-xs sm:text-sm space-y-1.5"></div>
+
+        <!-- 이전 / 다음 컨트롤 -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100 no-print">
+          <button onclick="prevQuizQuestion()" id="prevQuizBtn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-300 transition disabled:opacity-40" disabled="">
+            <i class="fa-solid fa-chevron-left mr-1"></i> 이전 문제
+          </button>
+
+          <button onclick="playActiveQuizAudio()" id="replayAnswerAudioBtn" class="hidden px-4 py-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-800 rounded-xl text-xs font-bold border border-cyan-200 transition">
+            <i class="fa-solid fa-volume-high mr-1"></i> 발음 다시 듣기
+          </button>
+
+          <button onclick="nextQuizQuestion()" id="nextQuizBtn" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black shadow-sm transition">다음 문제 <i class="fa-solid fa-chevron-right ml-1"></i></button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 no-print">
+    <div class="max-w-7xl mx-auto px-4">
+      <p class="font-bold text-slate-700">KNU FOUNDATION BANGLADESH (KNUFBD) - Batch 03 Foundation Program</p>
+      <p class="mt-1">수업 시간: BD 10:00 - 13:00 (한국 시간 13:00 - 16:00) | 담당 강사진: 이종혁, 유충선, 전현진</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 고품질 한국어 음성 합성(Web Speech API) 엔진
+    // =========================================================================
+    let availableKoVoices = [];
+    let selectedKoVoice = null;
+    let currentSpeechRate = 0.9;
+    let dialoguePlaybackActive = false;
+
+    function loadKoreanVoices() {
+      if (!("speechSynthesis" in window)) {
+        const statusEl = document.getElementById("audioStatusLabel");
+        if (statusEl) statusEl.textContent = "이 브라우저는 음성 합성을 지원하지 않습니다.";
+        return;
+      }
+
+      const allVoices = window.speechSynthesis.getVoices();
+      const koVoices = allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
+      availableKoVoices = koVoices;
+
+      const selectEl = document.getElementById("voiceSelect");
+      if (!selectEl) return;
+      selectEl.innerHTML = "";
+
+      if (koVoices.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "시스템 기본 한국어 음성";
+        selectEl.appendChild(opt);
+        selectedKoVoice = null;
+        return;
+      }
+
+      const scoreVoice = (v) => {
+        const name = (v.name || "").toLowerCase();
+        if (name.includes("natural") || name.includes("neural")) return 100;
+        if (name.includes("google")) return 90;
+        if (name.includes("yuna") || name.includes("sora")) return 85;
+        if (name.includes("sunhi") || name.includes("injoon")) return 80;
+        if (name.includes("heami")) return 70;
+        return 50;
+      };
+
+      availableKoVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+      availableKoVoices.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${v.name} (${v.lang})`;
+        selectEl.appendChild(opt);
+      });
+
+      selectedKoVoice = availableKoVoices[0];
+      const statusEl = document.getElementById("audioStatusLabel");
+      if (statusEl) statusEl.textContent = `선택 음성: ${selectedKoVoice.name}`;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = loadKoreanVoices;
+    }
+
+    function selectVoiceByIndex(idxStr) {
+      const idx = parseInt(idxStr, 10);
+      if (!isNaN(idx) && availableKoVoices[idx]) {
+        selectedKoVoice = availableKoVoices[idx];
+        const statusEl = document.getElementById("audioStatusLabel");
+        if (statusEl) statusEl.textContent = `선택 음성: ${selectedKoVoice.name}`;
+      }
+    }
+
+    function setSpeechRate(rate) {
+      currentSpeechRate = rate;
+      const buttons = [
+        { id: "rateBtnSlow", val: 0.7 },
+        { id: "rateBtnNormal", val: 0.9 },
+        { id: "rateBtnFast", val: 1.05 }
+      ];
+      buttons.forEach(b => {
+        const el = document.getElementById(b.id);
+        if (!el) return;
+        if (b.val === rate) {
+          el.className = "px-2 py-0.5 rounded-md text-[11px] font-bold bg-cyan-600 text-white shadow-sm transition";
+        } else {
+          el.className = "px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition";
+        }
+      });
+    }
+
+    function stopSpeech() {
+      dialoguePlaybackActive = false;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakKorean(text, onEndCallback) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = currentSpeechRate;
+      utter.pitch = 1.0;
+      if (selectedKoVoice) {
+        utter.voice = selectedKoVoice;
+      }
+      if (typeof onEndCallback === "function") {
+        utter.onend = onEndCallback;
+      }
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 2. 제4과 기본 동사 10개 렌더링 & 명사-동사 매칭 게임
+    // =========================================================================
+    const basicVerbs10 = [
+      { polite: "먹어요", base: "먹다", rule: "-어요", pron: "[머거요 / meo-geo-yo]", bng: "খাই / খাওয়া (Eat)", icon: "fa-utensils", color: "text-orange-600 bg-orange-50" },
+      { polite: "읽어요", base: "읽다", rule: "-어요", pron: "[일거요 / il-geo-yo]", bng: "পড়ি / পড়া (Read)", icon: "fa-book-open", color: "text-emerald-600 bg-emerald-50" },
+      { polite: "봐요", base: "보다", rule: "-아요", pron: "[봐요 / bwa-yo]", bng: "দেখি / দেখা (Watch / See)", icon: "fa-film", color: "text-indigo-600 bg-indigo-50" },
+      { polite: "마셔요", base: "마시다", rule: "-어요", pron: "[마셔요 / ma-syeo-yo]", bng: "পান করি (Drink)", icon: "fa-mug-hot", color: "text-amber-600 bg-amber-50" },
+      { polite: "들어요", base: "듣다 ★", rule: "ㄷ불규칙", pron: "[드러요 / deu-reo-yo]", bng: "শুনি / শোনা (Listen)", icon: "fa-headphones", color: "text-rose-600 bg-rose-50" },
+      { polite: "만나요", base: "만나다", rule: "-아요", pron: "[만나요 / man-na-yo]", bng: "দেখা করি (Meet)", icon: "fa-handshake", color: "text-sky-600 bg-sky-50" },
+      { polite: "자요", base: "자다", rule: "-아요", pron: "[자요 / ja-yo]", bng: "ঘুমাই / ঘুমানো (Sleep)", icon: "fa-bed", color: "text-violet-600 bg-violet-50" },
+      { polite: "일해요", base: "일하다", rule: "해요", pron: "[이래요 / i-rae-yo]", bng: "কাজ করি (Work)", icon: "fa-briefcase", color: "text-slate-600 bg-slate-100" },
+      { polite: "요리해요", base: "요리하다", rule: "해요", pron: "[요리해요 / yo-ri-hae-yo]", bng: "রান্না করি (Cook)", icon: "fa-fire-burner", color: "text-red-600 bg-red-50" },
+      { polite: "공부해요", base: "공부하다", rule: "해요", pron: "[공부해요 / gong-bu-hae-yo]", bng: "পড়াশোনা করি (Study)", icon: "fa-graduation-cap", color: "text-cyan-600 bg-cyan-50" }
+    ];
+
+    function renderVerbVocab() {
+      const box = document.getElementById("verbVocabGrid");
+      box.innerHTML = "";
+      basicVerbs10.forEach(v => {
+        const isIrreg = v.rule.includes("불규칙");
+        const ruleBadge = isIrreg ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-cyan-50 text-cyan-800 border-cyan-200";
+        const card = document.createElement("div");
+        card.onclick = () => speakKorean(`${v.base.replace(" ★", "")}, ${v.polite}`);
+        card.className = "bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-cyan-400 shadow-sm cursor-pointer transition flex flex-col justify-between space-y-2 group";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="w-9 h-9 rounded-xl ${v.color} flex items-center justify-center text-base">
+              <i class="fa-solid ${v.icon}"></i>
+            </div>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border ${ruleBadge}">${v.rule}</span>
+          </div>
+          <div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xl font-black text-slate-900 group-hover:text-cyan-700 transition">${v.polite}</span>
+              <span class="text-xs font-bold text-slate-400">${v.base}</span>
+            </div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600 mt-0.5">${v.pron}</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">${v.bng}</div>
+          </div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function playAllVerbs() {
+      speakKorean("먹어요, 읽어요, 봐요, 마셔요, 들어요, 만나요, 자요, 일해요, 요리해요, 공부해요");
+    }
+
+    // 교재 연습문제 2번: 알맞은 것을 연결해 보세요 (책-읽어요, 영화-봐요, 친구-만나요, 한국어-공부해요)
+    const matchPairs = [
+      { id: 1, left: "책", right: "읽어요", sentence: "책을 읽어요.", bng: "বই পড়ি (Read a book)" },
+      { id: 2, left: "영화", right: "봐요", sentence: "영화를 봐요.", bng: "সিনেমা দেখি (Watch a movie)" },
+      { id: 3, left: "친구", right: "만나요", sentence: "친구를 만나요.", bng: "বন্ধুর সাথে দেখা করি (Meet a friend)" },
+      { id: 4, left: "한국어", right: "공부해요", sentence: "한국어를 공부해요.", bng: "কোরিয়ান ভাষা শিখি (Study Korean)" }
+    ];
+
+    let selectedMatchLeft = null;
+    let matchedIds = [];
+    let rightShuffled = [matchPairs[1], matchPairs[0], matchPairs[2], matchPairs[3]]; // 교재 순서: 봐요, 읽어요, 만나요, 공부해요
+
+    function renderMatchGame() {
+      const lCol = document.getElementById("matchLeftCol");
+      const rCol = document.getElementById("matchRightCol");
+      lCol.innerHTML = "";
+      rCol.innerHTML = "";
+
+      matchPairs.forEach((p, idx) => {
+        const isMatched = matchedIds.includes(p.id);
+        const isSelected = (selectedMatchLeft === p.id);
+        const btn = document.createElement("button");
+        btn.disabled = isMatched;
+        btn.onclick = () => {
+          selectedMatchLeft = p.id;
+          renderMatchGame();
+        };
+        btn.className = isMatched
+          ? "w-full p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-black text-sm flex items-center justify-between"
+          : isSelected
+            ? "w-full p-3 rounded-xl border-2 border-cyan-600 bg-cyan-600 text-white font-black text-sm flex items-center justify-between shadow-md"
+            : "w-full p-3 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition";
+        btn.innerHTML = `<span>${idx + 1}) ${p.left}</span><span class="w-3 h-3 rounded-full ${isMatched ? 'bg-emerald-500' : isSelected ? 'bg-white' : 'bg-slate-400'}"></span>`;
+        lCol.appendChild(btn);
+      });
+
+      rightShuffled.forEach(p => {
+        const isMatched = matchedIds.includes(p.id);
+        const btn = document.createElement("button");
+        btn.disabled = isMatched;
+        btn.onclick = () => handleMatchRightClick(p);
+        btn.className = isMatched
+          ? "w-full p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-black text-sm flex items-center justify-between"
+          : "w-full p-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-cyan-50 text-slate-900 font-black text-sm flex items-center justify-between transition";
+        btn.innerHTML = `<span class="w-3 h-3 rounded-full ${isMatched ? 'bg-emerald-500' : 'bg-slate-400'}"></span><span>${p.right}</span>`;
+        rCol.appendChild(btn);
+      });
+    }
+
+    function handleMatchRightClick(rightObj) {
+      const fb = document.getElementById("matchFeedback");
+      if (!selectedMatchLeft) {
+        fb.className = "text-center text-xs font-bold text-amber-700 bengali";
+        fb.textContent = "먼저 왼쪽의 명사(책, 영화, 친구, 한국어)를 선택해 주세요!";
+        return;
+      }
+      if (selectedMatchLeft === rightObj.id) {
+        matchedIds.push(rightObj.id);
+        selectedMatchLeft = null;
+        fb.className = "text-center text-xs font-bold text-emerald-700 bengali";
+        fb.innerHTML = `정답입니다! <strong>${rightObj.sentence}</strong> (${rightObj.bng})`;
+        speakKorean(rightObj.sentence);
+        renderMatchGame();
+      } else {
+        fb.className = "text-center text-xs font-bold text-rose-600 bengali";
+        fb.textContent = "다시 생각해 보세요! 알맞은 동사를 연결해 보세요.";
+      }
+    }
+
+    function resetMatchGame() {
+      selectedMatchLeft = null;
+      matchedIds = [];
+      document.getElementById("matchFeedback").className = "text-center text-xs font-bold text-slate-500 bengali";
+      document.getElementById("matchFeedback").innerHTML = "예시: <strong>책 → 읽어요</strong> (책을 읽어요 — বই পড়ি)";
+      renderMatchGame();
+    }
+
+    // =========================================================================
+    // 3. 누적 어휘 확장 연습 (교재 질문 패턴 + 1~3과·한글 단어 총동원)
+    // =========================================================================
+    const expandedPracticeBank = {
+      STUDY_LEISURE: [
+        { tag: "교재 핵심 질문 ①", q: "지금 무엇을 해요?", a: "한국어를 공부해요.", eng: "[Ji-geum mu-eo-seul hae-yo? Han-gu-geo-reul gong-bu-hae-yo]", bng: "এখন কী করছেন? — কোরিয়ান ভাষা শিখছি।" },
+        { tag: "교재 핵심 질문 ② (ㄷ불규칙)", q: "지금 음악을 들어요?", a: "네, 음악을 들어요.", eng: "[Ji-geum eu-ma-geul deu-reo-yo? Ne, eu-ma-geul deu-reo-yo]", bng: "এখন কি গান শুনছেন? — হ্যাঁ, গান শুনছি।" },
+        { tag: "교재 핵심 질문 ③ (네/아니요)", q: "오늘 일해요?", a: "아니요, 오늘 일 안 해요. 책을 읽어요.", eng: "[O-neul i-rae-yo? A-ni-yo, chae-geul il-geo-yo]", bng: "আজ কি কাজ করছেন? — না, বই পড়ছি।" },
+        { tag: "4과 목적격 조사 '를'", q: "지금 무엇을 해요?", a: "한국 영화를 봐요.", eng: "[Ji-geum mu-eo-seul hae-yo? Han-guk yeong-hwa-reul bwa-yo]", bng: "এখন কী করছেন? — কোরিয়ান সিনেমা দেখছি।" },
+        { tag: "4과 목적격 조사 '을'", q: "동생은 지금 무엇을 해요?", a: "동생은 게임을 해요.", eng: "[Dong-saeng-eun ge-i-meul hae-yo]", bng: "ছোট ভাই এখন কী করছে? — গেম খেলছে।" },
+        { tag: "3과·4과 어휘 연계", q: "교실에서 무엇을 해요?", a: "공책을 봐요. 그리고 한국어를 공부해요.", eng: "[Gong-chae-geul bwa-yo. Han-gu-geo-reul gong-bu-hae-yo]", bng: "শ্রেণিকক্ষে কী করছেন? — খাতা দেখছি এবং কোরিয়ান পড়ছি।" }
+      ],
+      FOOD_DRINK: [
+        { tag: "4과 예시 어휘 (불고기)", q: "지금 무엇을 먹어요?", a: "불고기를 먹어요.", eng: "[Ji-geum mu-eo-seul meo-geo-yo? Bul-go-gi-reul meo-geo-yo]", bng: "এখন কী খাচ্ছেন? — বুলগোগি খাচ্ছি।" },
+        { tag: "6과 음식 어휘 + 먹어요", q: "아침에 무엇을 먹어요?", a: "빵하고 사과를 먹어요.", eng: "[Ppang-ha-go sa-gwa-reul meo-geo-yo]", bng: "সকালে কী খান? — পাউরুটি আর আপেল খাই।" },
+        { tag: "6과 음료 어휘 + 마셔요", q: "지금 커피를 마셔요?", a: "아니요, 우유를 마셔요.", eng: "[Ji-geum keo-pi-reul ma-syeo-yo? A-ni-yo, u-yu-reul ma-syeo-yo]", bng: "এখন কি কফি পান করছেন? — না, দুধ পান করছি।" },
+        { tag: "6과 음식 어휘 + 요리해요", q: "어머니는 지금 무엇을 해요?", a: "어머니는 닭고기를 요리해요.", eng: "[Eo-meo-ni-neun dak-kko-gi-reul yo-ri-hae-yo]", bng: "মা এখন কী করছেন? — মা মুরগির মাংস রান্না করছেন।" },
+        { tag: "6과 음료 어휘 + 마셔요", q: "탄비르 씨는 무엇을 마셔요?", a: "오렌지 주스를 마셔요.", eng: "[O-ren-ji ju-seu-reul ma-syeo-yo]", bng: "তানভীর কী পান করছে? — কমলার জুস পান করছে।" },
+        { tag: "6과 음식 어휘 + 먹어요", q: "점심에 밥을 먹어요?", a: "네, 김치하고 밥을 먹어요.", eng: "[Ne, gim-chi-ha-go ba-beul meo-geo-yo]", bng: "দুপুরে কি ভাত খান? — হ্যাঁ, কিমচি আর ভাত খাই।" }
+      ],
+      PEOPLE_DAILY: [
+        { tag: "4과 동사 (만나요)", q: "여러분은 오늘 무엇을 해요?", a: "저는 오늘 친구를 만나요.", eng: "[Yeo-reo-bu-neun o-neul mu-eo-seul hae-yo? Chin-gu-reul man-na-yo]", bng: "আপনারা আজ কী করছেন? — আমি আজ বন্ধুর সাথে দেখা করছি।" },
+        { tag: "1과 직업 + 만나요", q: "오늘 선생님을 만나요?", a: "네, 교실에서 선생님을 만나요.", eng: "[Ne, gyo-si-re-seo seon-saeng-ni-meul man-na-yo]", bng: "আজ কি শিক্ষকের সাথে দেখা করবেন? — হ্যাঁ, শ্রেণিকক্ষে দেখা করব।" },
+        { tag: "4과 동사 (자요)", q: "동생이 지금 공부해요?", a: "아니요, 동생은 지금 자요.", eng: "[Dong-saeng-i ji-geum gong-bu-hae-yo? A-ni-yo, ja-yo]", bng: "ছোট ভাই কি এখন পড়ছে? — না, ছোট ভাই এখন ঘুমাচ্ছে।" },
+        { tag: "1과 직업 + 일해요", q: "형은 오늘 일해요?", a: "네, 형은 회사원이에요. 오늘 일해요.", eng: "[Ne, hyeong-eun hoe-sa-wo-ni-e-yo. O-neul i-rae-yo]", bng: "বড় ভাই কি আজ কাজ করছেন? — হ্যাঁ, বড় ভাই অফিস কর্মী। আজ কাজ করছেন।" },
+        { tag: "4과 예시 어휘 (꽃을)", q: "이 사람들은 무엇을 해요?", a: "꽃을 봐요. 그리고 사진을 찍어요.", eng: "[Kko-cheul bwa-yo]", bng: "এই মানুষগুলো কী করছে? — ফুল দেখছে।" },
+        { tag: "3과 위치 + 4과 동사", q: "수마이야 씨는 집에 있어요?", a: "네, 집에 있어요. 지금 한국어를 공부해요.", eng: "[Ne, ji-be i-sseo-yo. Ji-geum han-gu-geo-reul gong-bu-hae-yo]", bng: "সুমাইয়া কি বাসায় আছে? — হ্যাঁ, বাসায় আছে। এখন কোরিয়ান ভাষা শিখছে।" }
+      ]
+    };
+
+    let activeExpandedTab = "STUDY_LEISURE";
+
+    function setExpandedTab(tabKey) {
+      stopSpeech();
+      activeExpandedTab = tabKey;
+      ["STUDY_LEISURE", "FOOD_DRINK", "PEOPLE_DAILY"].forEach(k => {
+        const btn = document.getElementById(`expTab_${k}`);
+        if (!btn) return;
+        const sub = btn.querySelector("div:nth-child(2)");
+        if (k === tabKey) {
+          btn.className = "p-3 rounded-2xl border-2 border-teal-600 bg-teal-600 text-white text-left transition shadow-sm";
+          if (sub) sub.className = "text-[11px] opacity-90 mt-0.5";
+        } else {
+          btn.className = "p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition";
+          if (sub) sub.className = "text-[11px] text-slate-500 mt-0.5";
+        }
+      });
+      renderExpandedPractice();
+    }
+
+    function renderExpandedPractice() {
+      const grid = document.getElementById("expandedPracticeGrid");
+      const hideAns = document.getElementById("hideExpandedAnswerToggle")?.checked;
+      if (!grid) return;
+
+      grid.innerHTML = "";
+      const list = expandedPracticeBank[activeExpandedTab] || [];
+
+      list.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.id = `expCard_${idx}`;
+        card.className = "bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition";
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">${idx + 1}. ${item.tag}</span>
+            <button onclick="speakKorean('${item.q} ${item.a}')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('${item.q}')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-cyan-600 mr-1">가:</span>${item.q}
+            </div>
+            <div id="expAns_${idx}" onclick="speakKorean('${item.a}')" class="${hideAns ? 'hidden' : ''} cursor-pointer font-black text-teal-800 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>${item.a}
+            </div>
+            <button id="expRevealBtn_${idx}" onclick="toggleExpandedReveal(${idx})" class="${hideAns ? '' : 'hidden'} no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">${item.eng}</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">${item.bng}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleExpandedReveal(idx) {
+      const ansEl = document.getElementById(`expAns_${idx}`);
+      const btnEl = document.getElementById(`expRevealBtn_${idx}`);
+      if (ansEl) ansEl.classList.remove("hidden");
+      if (btnEl) btnEl.classList.add("hidden");
+    }
+
+    function playExpandedSetAudio() {
+      stopSpeech();
+      const list = expandedPracticeBank[activeExpandedTab] || [];
+      dialoguePlaybackActive = true;
+      let idx = 0;
+
+      function playNext() {
+        if (!dialoguePlaybackActive || idx >= list.length) {
+          dialoguePlaybackActive = false;
+          document.querySelectorAll("[id^='expCard_']").forEach(el => el.classList.remove("ring-2", "ring-teal-500"));
+          return;
+        }
+        document.querySelectorAll("[id^='expCard_']").forEach(el => el.classList.remove("ring-2", "ring-teal-500"));
+        const card = document.getElementById(`expCard_${idx}`);
+        if (card) card.classList.add("ring-2", "ring-teal-500");
+
+        const line = `${list[idx].q} ${list[idx].a}`;
+        idx++;
+        speakKorean(line, () => {
+          if (dialoguePlaybackActive) setTimeout(playNext, 500);
+        });
+      }
+      playNext();
+    }
+
+    // =========================================================================
+    // 4. 실시간 문장 말하기 연습기 (Live Action Sentence Builder)
+    // =========================================================================
+    const subjBngMap = {
+      "저는": "আমি",
+      "친구는": "বন্ধু",
+      "동생은": "ছোট ভাই/বোন",
+      "형은": "বড় ভাই",
+      "어머니는": "মা",
+      "라만 씨는": "রহমান",
+      "수마이야 씨는": "সুমাইয়া"
+    };
+    const timeBngMap = {
+      "지금": "এখন ",
+      "오늘": "আজ ",
+      "": ""
+    };
+
+    let currentSimKorean = "저는 지금 한국어를 공부해요.";
+
+    function updateActionTrainer() {
+      const subj = document.getElementById("simSubj").value;
+      const time = document.getElementById("simTime").value;
+      const actionRaw = document.getElementById("simAction").value;
+      const [actionKor, actionBng] = actionRaw.split("|");
+      const hideToggle = document.getElementById("hideSimSentenceToggle").checked;
+
+      const timePrefix = time ? `${time} ` : "";
+      currentSimKorean = `${subj} ${timePrefix}${actionKor}.`;
+
+      document.getElementById("simPromptBangla").textContent =
+        `${subjBngMap[subj]} ${timeBngMap[time]}${actionBng}।`;
+
+      const korEl = document.getElementById("simKoreanSentence");
+      const revBtn = document.getElementById("revealSimBtn");
+      korEl.textContent = currentSimKorean;
+
+      if (hideToggle) {
+        korEl.classList.add("hidden");
+        revBtn.classList.remove("hidden");
+      } else {
+        korEl.classList.remove("hidden");
+        revBtn.classList.add("hidden");
+      }
+    }
+
+    function revealActionSentence() {
+      document.getElementById("simKoreanSentence").classList.remove("hidden");
+      document.getElementById("revealSimBtn").classList.add("hidden");
+    }
+
+    function randomizeActionTrainer() {
+      const pick = (id) => {
+        const el = document.getElementById(id);
+        el.selectedIndex = Math.floor(Math.random() * el.options.length);
+      };
+      pick("simSubj");
+      pick("simTime");
+      pick("simAction");
+      updateActionTrainer();
+    }
+
+    function speakActionTrainer() {
+      speakKorean(currentSimKorean);
+    }
+
+    // =========================================================================
+    // 5. 실전 대화문 (연속 재생)
+    // =========================================================================
+    const dialogueLines = [
+      { speaker: "라만", badge: "bg-cyan-100 text-cyan-800", kor: "민수 씨, 지금 무엇을 해요?", eng: "[Min-su ssi, ji-geum mu-eo-seul hae-yo?]", bng: "মিনসু সাহেব, এখন কী করছেন?" },
+      { speaker: "민수", badge: "bg-emerald-100 text-emerald-800", kor: "한국어 책을 읽어요. 라만 씨는 지금 음악을 들어요?", eng: "[Han-gu-geo chae-geul il-geo-yo. Eu-ma-geul deu-reo-yo?]", bng: "কোরিয়ান বই পড়ছি। রহমান সাহেব কি এখন গান শুনছেন?" },
+      { speaker: "라만", badge: "bg-cyan-100 text-cyan-800", kor: "네, 음악을 들어요. 그리고 커피를 마셔요.", eng: "[Ne, eu-ma-geul deu-reo-yo. Keo-pi-reul ma-syeo-yo]", bng: "হ্যাঁ, গান শুনছি। আর কফি পান করছি।" },
+      { speaker: "민수", badge: "bg-emerald-100 text-emerald-800", kor: "라만 씨, 오늘 일해요?", eng: "[Ra-man ssi, o-neul i-rae-yo?]", bng: "রহমান সাহেব, আজ কি কাজ করছেন?" },
+      { speaker: "라만", badge: "bg-cyan-100 text-cyan-800", kor: "아니요, 오늘 친구를 만나요. 그리고 영화를 봐요.", eng: "[A-ni-yo, o-neul chin-gu-reul man-na-yo. Yeong-hwa-reul bwa-yo]", bng: "না, আজ বন্ধুর সাথে দেখা করব। আর সিনেমা দেখব।" },
+      { speaker: "민수", badge: "bg-emerald-100 text-emerald-800", kor: "와, 좋아요! 저는 저녁에 불고기를 요리해요.", eng: "[Wa, jo-a-yo! Jeo-neun bul-go-gi-reul yo-ri-hae-yo]", bng: "বাহ, দারুণ! আমি রাতে বুলগোগি রান্না করব।" }
+    ];
+
+    function renderDialogue() {
+      const dBox = document.getElementById("dialogueList");
+      dBox.innerHTML = "";
+      dialogueLines.forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.id = `dialogueRow_${idx}`;
+        row.onclick = () => speakKorean(line.kor);
+        row.className = "p-3 rounded-xl bg-slate-50 hover:bg-cyan-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition";
+        row.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] ${line.badge}">${line.speaker}</span>
+              <span class="text-sm font-black text-slate-900">${line.kor}</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">${line.eng}</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">${line.bng}</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-cyan-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        `;
+        dBox.appendChild(row);
+      });
+    }
+
+    function playFullDialogue() {
+      stopSpeech();
+      dialoguePlaybackActive = true;
+      let idx = 0;
+
+      function playNextLine() {
+        if (!dialoguePlaybackActive || idx >= dialogueLines.length) {
+          dialoguePlaybackActive = false;
+          document.querySelectorAll("[id^='dialogueRow_']").forEach(el => el.classList.remove("ring-2", "ring-cyan-500", "bg-cyan-50"));
+          return;
+        }
+        document.querySelectorAll("[id^='dialogueRow_']").forEach(el => el.classList.remove("ring-2", "ring-cyan-500", "bg-cyan-50"));
+        const activeRow = document.getElementById(`dialogueRow_${idx}`);
+        if (activeRow) activeRow.classList.add("ring-2", "ring-cyan-500", "bg-cyan-50");
+
+        const currentText = dialogueLines[idx].kor;
+        idx++;
+        speakKorean(currentText, () => {
+          if (dialoguePlaybackActive) {
+            setTimeout(playNextLine, 450);
+          }
+        });
+      }
+      playNextLine();
+    }
+
+    // =========================================================================
+    // 6. 망각 방지 대규모 반복 학습 퀴즈 센터 (총 4개 파트, 60문항!)
+    // =========================================================================
+    const quizBank = {
+      // [Part 1: 1~3과 누적 복습 15문제]
+      PART1: [
+        { q: "책이 책상 위( ___ ) 있어요.", sub: "제3과 위치 조사 복습", prompt: "빈칸에 알맞은 위치 조사를 고르세요", options: ["에", "을", "를", "는"], ans: 0, speak: "책이 책상 위에 있어요.", explain: "사물이나 사람의 위치를 말할 때는 항상 '명사 + 에 있어요/없어요'입니다." },
+        { q: "수지 씨가 집에 있어요? — 아니요, 집( _______ ).", sub: "제3과 '에 없어요' 복습", prompt: "부정 대답을 완성하세요", options: ["에 없어요", "에 있어요", "이 아니에요", "를 없어요"], ans: 0, speak: "아니요, 집에 없어요.", explain: "그 장소에 있지 않을 때는 '장소 + 에 없어요 [업써요]'라고 합니다." },
+        { q: "( ___ ) 가방은 누구 가방이에요?", sub: "제3과 이/그/저 복습", prompt: "가방이 두 사람 모두에게서 멀리 있습니다. 알맞은 말은?", options: ["저", "이", "그", "어디"], ans: 0, speak: "저 가방은 누구 가방이에요?", explain: "화자와 청자 둘 다에게서 멀리 있을 때는 '저'를 씁니다." },
+        { q: "( ___ ) 필통은 안나 씨 필통이에요?", sub: "제3과 이/그/저 복습", prompt: "필통이 듣는 사람(상대방) 가까이에 있습니다. 알맞은 말은?", options: ["그", "이", "저", "누구"], ans: 0, speak: "그 필통은 안나 씨 필통이에요?", explain: "상대방(청자) 가까이에 있는 물건은 '그'를 씁니다." },
+        { q: "의자 사이", sub: "제3과 위치 어휘 복습", prompt: "다음 위치 표현의 올바른 뜻은?", options: ["দুটি চেয়ারের মাঝে (Between chairs)", "চেয়ারের উপরে (On chair)", "চেয়ারের নিচে (Under chair)", "চেয়ারের সামনে (In front of chair)"], ans: 0, speak: "의자 사이", explain: "사이 = মাঝে (Between)" },
+        { q: "집 밖", sub: "제3과 위치 어휘 복습", prompt: "다음 위치 표현의 올바른 뜻은?", options: ["বাড়ির বাইরে (Outside the house)", "বাড়ির ভেতরে (Inside the house)", "বাড়ির পাশে (Next to house)", "বাড়ির পেছনে (Behind house)"], ans: 0, speak: "집 밖", explain: "집 밖 [집빡] = বাড়ির বাইরে (Outside)" },
+        { q: "필통", sub: "제3과 물건 어휘 복습", prompt: "다음 교실 물건의 뜻은?", options: ["পেন্সিল বক্স (Pencil case)", "ঘড়ি (Clock)", "চেয়ার (Chair)", "ব্যাগ (Bag)"], ans: 0, speak: "필통", explain: "필통 = পেন্সিল বক্স (Pencil case)" },
+        { q: "동생( _______ ). 형이에요.", sub: "제2과 부정 표현 복습", prompt: "'동생'에 받침이 있습니다. 알맞은 부정 표현은?", options: ["이 아니에요", "가 아니에요", "은 아니에요", "을 아니에요"], ans: 0, speak: "동생이 아니에요. 형이에요.", explain: "'동생'에 받침이 있으므로 '이 아니에요'가 맞습니다." },
+        { q: "전화번호( ___ ) 뭐예요?", sub: "제2과 주격 조사 복습", prompt: "'전화번호'에 받침이 없습니다. 알맞은 조사는?", options: ["가", "이", "은", "을"], ans: 0, speak: "전화번호가 뭐예요?", explain: "'번호'에 받침이 없으므로 '가'를 붙입니다." },
+        { q: "관광 통역 안내 전화번호는?", sub: "제2과 한국 안내 번호 복습", prompt: "한국의 외국인 관광 통역 안내 번호는?", options: ["1330 (일삼삼공)", "112 (일일이)", "1339 (일삼삼구)", "119 (일일구)"], ans: 0, speak: "일삼삼공 번이에요.", explain: "범죄 112, 관광 통역 안내 1330, 건강 관련 안내 1339입니다." },
+        { q: "35쪽 → ( _____ ) 쪽", sub: "제2과 한자어 수 복습", prompt: "'35쪽'을 한자어 수로 올바르게 읽은 것은?", options: ["삼십오", "오십삼", "삼오", "서른다섯"], ans: 0, speak: "삼십오 쪽", explain: "35 = 삼십오 (쪽/층/월/원 등은 한자어 수 사용)" },
+        { q: "16 (십육)의 실제 발음은?", sub: "제2과 한자어 수 발음 복습", prompt: "숫자 16 '십육'의 실제 발음은?", options: ["[심뉵]", "[십육]", "[시뷱]", "[싱뉵]"], ans: 0, speak: "심뉵", explain: "16 '십육'은 실제로 [심뉵]으로 발음합니다." },
+        { q: "라만( ___ ) 대학생입니다.", sub: "제1과 주제 조사 복습", prompt: "'라만'에 받침이 있습니다. 알맞은 조사는?", options: ["은", "는", "가", "를"], ans: 0, speak: "라만은 대학생입니다.", explain: "받침이 있는 명사 뒤의 주제 조사는 '은'입니다." },
+        { q: "어느 나라 사람( _______ )?", sub: "제1과 국적 묻기 복습", prompt: "질문(?)할 때 알맞은 종결 어미는?", options: ["입니까", "입니다", "있어요", "없어요"], ans: 0, speak: "어느 나라 사람입니까?", explain: "정중한 질문에는 '입니까?'를 씁니다." },
+        { q: "회사원", sub: "제1과 직업 어휘 복습", prompt: "다음 직업 단어의 뜻은?", options: ["অফিস কর্মী (Office Worker)", "ডাক্তার (Doctor)", "অধ্যাপক (Professor)", "পুলিশ (Police)"], ans: 0, speak: "회사원", explain: "회사원 = অফিস কর্মী (Office Worker)" }
+      ],
+
+      // [Part 2: 4과 기본 동사 10개 & 연결 어휘 15문제]
+      PART2: [
+        { q: "공부해요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["পড়াশোনা করি (Study)", "রান্না করি (Cook)", "কাজ করি (Work)", "ঘুমাই (Sleep)"], ans: 0, speak: "공부해요", explain: "공부하다 → 공부해요 = পড়াশোনা করি (Study)" },
+        { q: "요리해요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["রান্না করি (Cook)", "খাই (Eat)", "পান করি (Drink)", "দেখা করি (Meet)"], ans: 0, speak: "요리해요", explain: "요리하다 → 요리해요 = রান্না করি (Cook)" },
+        { q: "일해요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["কাজ করি (Work)", "পড়াশোনা করি (Study)", "পড়ি (Read)", "শুনি (Listen)"], ans: 0, speak: "일해요", explain: "일하다 → 일해요 [이래요] = কাজ করি (Work)" },
+        { q: "먹어요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["খাই (Eat)", "পান করি (Drink)", "রান্না করি (Cook)", "ঘুমাই (Sleep)"], ans: 0, speak: "먹어요", explain: "먹다 → 먹어요 [머거요] = খাই (Eat)" },
+        { q: "마셔요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["পান করি (Drink)", "খাই (Eat)", "দেখি (Watch)", "শুনি (Listen)"], ans: 0, speak: "마셔요", explain: "마시다 → 마셔요 = পান করি (Drink)" },
+        { q: "읽어요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["পড়ি (Read)", "দেখি (Watch)", "শুনি (Listen)", "দেখা করি (Meet)"], ans: 0, speak: "읽어요", explain: "읽다 → 읽어요 [일거요] = পড়ি (Read)" },
+        { q: "봐요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["দেখি (Watch / See)", "পড়ি (Read)", "ঘুমাই (Sleep)", "খাই (Eat)"], ans: 0, speak: "봐요", explain: "보다 → 봐요 = দেখি (Watch / See)" },
+        { q: "들어요", sub: "제4과 기본 동사 (듣다)", prompt: "다음 동사의 올바른 뜻은?", options: ["শুনি (Listen)", "পড়ি (Read)", "দেখি (Watch)", "কাজ করি (Work)"], ans: 0, speak: "들어요", explain: "듣다 → 들어요 [드러요] = শুনি (Listen)" },
+        { q: "만나요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["দেখা করি (Meet)", "ঘুমাই (Sleep)", "কাজ করি (Work)", "পান করি (Drink)"], ans: 0, speak: "만나요", explain: "만나다 → 만나요 = দেখা করি (Meet)" },
+        { q: "자요", sub: "제4과 기본 동사", prompt: "다음 동사의 올바른 뜻은?", options: ["ঘুমাই (Sleep)", "খাই (Eat)", "রান্না করি (Cook)", "দেখা করি (Meet)"], ans: 0, speak: "자요", explain: "자다 → 자요 = ঘুমাই (Sleep)" },
+        { q: "책을 ( _______ ).", sub: "명사-동사 자연스러운 연결", prompt: "'책'과 가장 자연스럽게 어울리는 동사는?", options: ["읽어요", "마셔요", "들어요", "먹어요"], ans: 0, speak: "책을 읽어요.", explain: "책 → 책을 읽어요 (বই পড়ি)" },
+        { q: "영화를 ( _______ ).", sub: "명사-동사 자연스러운 연결", prompt: "'영화'와 가장 자연스럽게 어울리는 동사는?", options: ["봐요", "먹어요", "마셔요", "자요"], ans: 0, speak: "영화를 봐요.", explain: "영화 → 영화를 봐요 (সিনেমা দেখি)" },
+        { q: "음악을 ( _______ ).", sub: "명사-동사 자연스러운 연결", prompt: "'음악'과 가장 자연스럽게 어울리는 동사는?", options: ["들어요", "먹어요", "입어요", "읽어요"], ans: 0, speak: "음악을 들어요.", explain: "음악 → 음악을 들어요 (গান শুনি)" },
+        { q: "친구를 ( _______ ).", sub: "명사-동사 자연스러운 연결", prompt: "'친구'와 가장 자연스럽게 어울리는 동사는?", options: ["만나요", "마셔요", "읽어요", "요리해요"], ans: 0, speak: "친구를 만나요.", explain: "친구 → 친구를 만나요 (বন্ধুর সাথে দেখা করি)" },
+        { q: "커피를 ( _______ ).", sub: "명사-동사 자연스러운 연결", prompt: "'커피'와 가장 자연스럽게 어울리는 동사는?", options: ["마셔요", "읽어요", "들어요", "만나요"], ans: 0, speak: "커피를 마셔요.", explain: "커피 → 커피를 마셔요 (কফি পান করি)" }
+      ],
+
+      // [Part 3: 문법 -아요/어요/해요 & 을/를 18문제 + 방글라 해설]
+      PART3: [
+        { q: "보다 → ( _____ )", sub: "문법 ① -아요 (ㅗ + ㅏ = ㅘ)", prompt: "'보다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["봐요", "보어요", "보해요", "벼요"], ans: 0, speak: "봐요", explain: "'보'에 모음 'ㅗ'가 있으므로 '-아요'가 붙어 '보+아요 → 봐요'로 축약됩니다. ('ㅗ+ㅏ = ㅘ' হয়।)" },
+        { q: "가다 → ( _____ )", sub: "문법 ① -아요 (ㅏ + ㅏ = ㅏ)", prompt: "'가다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["가요", "가아요", "가어요", "가해요"], ans: 0, speak: "가요", explain: "'가'에 'ㅏ'가 있고 받침이 없어 '가+아요 → 가요'가 됩니다. (দুটি 'ㅏ' মিশে একটি হয়।)" },
+        { q: "만나다 → ( _____ )", sub: "문법 ① -아요 (ㅏ + ㅏ = ㅏ)", prompt: "'만나다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["만나요", "만나어요", "만나해요", "만너요"], ans: 0, speak: "만나요", explain: "'만나'의 마지막 모음이 'ㅏ'이므로 '만나요'가 됩니다. ('나'-তে 'ㅏ' থাকায় '만나요' হয়।)" },
+        { q: "먹다 → ( _____ )", sub: "문법 ① -어요 (ㅏ/ㅗ X)", prompt: "'먹다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["먹어요", "먹아요", "먹해요", "머요"], ans: 0, speak: "먹어요", explain: "'먹'의 모음이 'ㅓ'(ㅏ/ㅗ가 아님)이므로 '-어요'를 붙여 '먹어요 [머거요]'가 됩니다. ('ㅓ' থাকায় '-어요' বসে।)" },
+        { q: "읽다 → ( _____ )", sub: "문법 ① -어요 (ㅏ/ㅗ X)", prompt: "'읽다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["읽어요", "읽아요", "읽해요", "이거요"], ans: 0, speak: "읽어요", explain: "'읽'의 모음이 'ㅣ'이므로 '-어요'를 붙여 '읽어요 [일거요]'가 됩니다. ('ㅣ' থাকায় '-어요' বসে।)" },
+        { q: "마시다 → ( _____ )", sub: "문법 ① -어요 (ㅣ + ㅓ = ㅕ)", prompt: "'마시다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["마셔요", "마사요", "마시아요", "마시해요"], ans: 0, speak: "마셔요", explain: "'시'의 모음 'ㅣ'와 '-어요'의 'ㅓ'가 만나 'ㅕ'로 줄어들어 '마셔요'가 됩니다. ('ㅣ+ㅓ = ㅕ' হয়।)" },
+        { q: "*듣다 → ( _____ ) ★", sub: "문법 ① ㄷ 불규칙 (ব্যতিক্রম নিয়ম!)", prompt: "'듣다(Listen)'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["들어요", "듣어요", "듣아요", "들아요"], ans: 0, speak: "들어요", explain: "'듣다'는 ㄷ 불규칙 동사로, 모음 앞에서 ㄷ이 ㄹ로 바뀌어 '들어요'가 됩니다! ('ㄷ' বদলে 'ㄹ' হয় → 들어요!)" },
+        { q: "공부하다 → ( _____ )", sub: "문법 ① ~하다 → 해요", prompt: "'공부하다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["공부해요", "공부하아요", "공부하어요", "공부어요"], ans: 0, speak: "공부해요", explain: "'~하다'로 끝나는 모든 동사는 무조건 '~해요'로 바뀝니다. ('하다' সবসময় '해요' হয়।)" },
+        { q: "요리하다 → ( _____ )", sub: "문법 ① ~하다 → 해요", prompt: "'요리하다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["요리해요", "요리하아요", "요리어요", "요리아요"], ans: 0, speak: "요리해요", explain: "'요리하다'는 '~하다' 동사이므로 '요리해요'가 맞습니다. ('하다' → '해요'।)" },
+        { q: "일하다 → ( _____ )", sub: "문법 ① ~하다 → 해요", prompt: "'일하다'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["일해요", "일하어요", "일아요", "일어요"], ans: 0, speak: "일해요", explain: "'일하다' → '일해요 [이래요]' ('하다' → '해요'।)" },
+        { q: "책( ___ ) 읽어요.", sub: "문법 ② 을/를 (বাৎছিম আছে)", prompt: "빈칸에 알맞은 목적격 조사는? ('책'에 ㄱ 받침 있음)", options: ["을", "를", "가", "에"], ans: 0, speak: "책을 읽어요.", explain: "'책'에 ㄱ 받침이 있으므로 '을'을 붙입니다. ('책'-এ বাৎছিম থাকায় '을' বসবে।)" },
+        { q: "한국어( ___ ) 공부해요.", sub: "문법 ② 을/를 (বাৎছিম নেই)", prompt: "빈칸에 알맞은 목적격 조사는? ('어'에 받침 없음)", options: ["를", "을", "이", "은"], ans: 0, speak: "한국어를 공부해요.", explain: "'한국어'에 받침이 없으므로 '를'을 붙입니다. ('어'-তে বাৎছিম নেই, তাই '를' বসবে।)" },
+        { q: "영화( ___ ) 봐요.", sub: "문법 ② 을/를 (বাৎছিম নেই)", prompt: "빈칸에 알맞은 목적격 조사는? ('화'에 받침 없음)", options: ["를", "을", "이", "에"], ans: 0, speak: "영화를 봐요.", explain: "'영화'에 받침이 없으므로 '영화를'이 맞습니다. ('화'-তে বাৎছিম নেই → '를'।)" },
+        { q: "꽃( ___ ) 봐요.", sub: "문법 ② 을/를 (বাৎছিম আছে)", prompt: "빈칸에 알맞은 목적격 조사는? ('꽃'에 ㅊ 받침 있음)", options: ["을", "를", "가", "는"], ans: 0, speak: "꽃을 봐요.", explain: "'꽃'에 ㅊ 받침이 있으므로 '꽃을 [꼬츨]'이 맞습니다. ('꽃'-এ বাৎছিম আছে → '을'।)" },
+        { q: "게임( ___ ) 해요.", sub: "문법 ② 을/를 (বাৎছিম আছে)", prompt: "빈칸에 알맞은 목적격 조사는? ('임'에 ㅁ 받침 있음)", options: ["을", "를", "가", "에"], ans: 0, speak: "게임을 해요.", explain: "'게임'에 ㅁ 받침이 있으므로 '게임을 [게이믈]'이 맞습니다. ('임'-এ বাৎছিম আছে → '을'।)" },
+        { q: "불고기( ___ ) 먹어요.", sub: "문법 ② 을/를 (বাৎছিম নেই)", prompt: "빈칸에 알맞은 목적격 조사는? ('기'에 받침 없음)", options: ["를", "을", "이", "은"], ans: 0, speak: "불고기를 먹어요.", explain: "'불고기'에 받침이 없으므로 '불고기를'이 맞습니다. ('기'-তে বাৎছিম নেই → '를'।)" },
+        { q: "친구( ___ ) 만나요.", sub: "문법 ② 을/를 (বাৎছিম নেই)", prompt: "빈칸에 알맞은 목적격 조사는? ('구'에 받침 없음)", options: ["를", "을", "이", "에"], ans: 0, speak: "친구를 만나요.", explain: "'친구'에 받침이 없으므로 '친구를'이 맞습니다. ('구'-তে বাৎছিম নেই → '를'।)" },
+        { q: "지금 무엇( ___ ) 해요?", sub: "문법 ② 을/를 (বাৎছিম আছে)", prompt: "교재 핵심 질문을 완성하세요 ('엇'에 ㅅ 받침 있음)", options: ["을", "를", "가", "는"], ans: 0, speak: "지금 무엇을 해요?", explain: "'무엇'에 ㅅ 받침이 있으므로 '무엇을 [무어슬]'이 맞습니다. ('엇'-এ বাৎছিম আছে → '을'।)" }
+      ],
+
+      // [Part 4: 원어민 음성 듣고 맞히기 청취 퀴즈 12문제]
+      PART4: [
+        { q: "🎧 음성을 듣고 알맞은 뜻을 고르세요", sub: "청취 평가 #1", prompt: "스피커를 눌러 들리는 문장의 뜻을 고르세요", options: ["আমি কোরিয়ান ভাষা শিখছি (I study Korean)", "আমি বই পড়ছি (I read a book)", "আমি সিনেমা দেখছি (I watch a movie)", "আমি গান শুনছি (I listen to music)"], ans: 0, speak: "저는 한국어를 공부해요.", explain: "들려준 문장: '저는 한국어를 공부해요.'" },
+        { q: "🎧 음성을 듣고 알맞은 질문을 고르세요", sub: "청취 평가 #2", prompt: "들리는 질문의 올바른 뜻을 고르세요", options: ["আপনারা আজ কী করছেন? (What are you doing today?)", "এই মানুষগুলো কী করছে? (What are these people doing?)", "আপনার ফোন নম্বর কত? (What is your phone number?)", "বই কোথায় আছে? (Where is the book?)"], ans: 0, speak: "여러분은 오늘 무엇을 해요?", explain: "들려준 문장: '여러분은 오늘 무엇을 해요?'" },
+        { q: "🎧 음성을 듣고 알맞은 문장을 고르세요", sub: "청취 평가 #3", prompt: "음성을 듣고 정확히 일치하는 한국어 문장을 고르세요", options: ["지금 음악을 들어요.", "지금 영화를 봐요.", "지금 책을 읽어요.", "지금 불고기를 먹어요."], ans: 0, speak: "지금 음악을 들어요.", explain: "들려준 문장: '지금 음악을 들어요.'" },
+        { q: "🎧 음성을 듣고 알맞은 뜻을 고르세요", sub: "청취 평가 #4", prompt: "들리는 문장의 올바른 뜻을 고르세요", options: ["আজ বন্ধুর সাথে দেখা করছি (Meeting a friend today)", "আজ কাজ করছি (Working today)", "এখন ঘুমাচ্ছি (Sleeping now)", "কফি পান করছি (Drinking coffee)"], ans: 0, speak: "오늘 친구를 만나요.", explain: "들려준 문장: '오늘 친구를 만나요.'" },
+        { q: "🎧 음성을 듣고 알맞은 동작을 고르세요", sub: "청취 평가 #5", prompt: "어머니가 지금 무엇을 하시는지 잘 듣고 고르세요", options: ["মুরগির মাংস রান্না করছেন (Cooking chicken)", "বই পড়ছেন (Reading a book)", "পানি পান করছেন (Drinking water)", "সিনেমা দেখছেন (Watching a movie)"], ans: 0, speak: "어머니는 지금 닭고기를 요리해요.", explain: "들려준 문장: '어머니는 지금 닭고기를 요리해요.'" },
+        { q: "🎧 음성을 듣고 알맞은 문장을 고르세요", sub: "청취 평가 #6", prompt: "들리는 문장과 정확히 일치하는 것을 고르세요", options: ["이 사람들은 무엇을 해요?", "이 가방은 누구 가방이에요?", "여러분은 오늘 무엇을 해요?", "동생은 지금 무엇을 해요?"], ans: 0, speak: "이 사람들은 무엇을 해요?", explain: "들려준 문장: '이 사람들은 무엇을 해요?'" },
+        { q: "🎧 음성을 듣고 알맞은 대답을 고르세요", sub: "청취 평가 #7", prompt: "상대방이 오늘 무엇을 하는지 듣고 고르세요", options: ["কাজ করছে না, বই পড়ছে (Not working, reading a book)", "কাজ করছে (Working)", "ঘুমাচ্ছে (Sleeping)", "গেম খেলছে (Playing games)"], ans: 0, speak: "아니요, 오늘 일 안 해요. 책을 읽어요.", explain: "들려준 문장: '아니요, 오늘 일 안 해요. 책을 읽어요.'" },
+        { q: "🎧 음성을 듣고 알맞은 음식을 고르세요", sub: "청취 평가 #8", prompt: "무엇을 먹고 있는지 잘 듣고 고르세요", options: ["বুলগোগি (Bulgogi)", "আপেল (Apple)", "পাউরুটি (Bread)", "দুধ (Milk)"], ans: 0, speak: "저는 지금 불고기를 먹어요.", explain: "들려준 문장: '저는 지금 불고기를 먹어요.'" },
+        { q: "🎧 음성을 듣고 알맞은 음료를 고르세요", sub: "청취 평가 #9", prompt: "무엇을 마시고 있는지 잘 듣고 고르세요", options: ["কফি (Coffee)", "পানি (Water)", "দুধ (Milk)", "কমলার জুস (Orange juice)"], ans: 0, speak: "지금 커피를 마셔요.", explain: "들려준 문장: '지금 커피를 마셔요.'" },
+        { q: "🎧 음성을 듣고 동생이 하는 일을 고르세요", sub: "청취 평가 #10", prompt: "동생이 지금 무엇을 하고 있는지 듣고 고르세요", options: ["ঘুমাচ্ছে (Sleeping)", "পড়াশোনা করছে (Studying)", "সিনেমা দেখছে (Watching movie)", "গান শুনছে (Listening to music)"], ans: 0, speak: "동생은 지금 자요.", explain: "들려준 문장: '동생은 지금 자요.'" },
+        { q: "🎧 음성을 듣고 알맞은 문장을 고르세요", sub: "청취 평가 #11", prompt: "들리는 문장과 정확히 일치하는 것을 고르세요", options: ["친구는 지금 게임을 해요.", "친구는 지금 영화를 봐요.", "친구는 지금 밥을 먹어요.", "친구는 지금 일해요."], ans: 0, speak: "친구는 지금 게임을 해요.", explain: "들려준 문장: '친구는 지금 게임을 해요.'" },
+        { q: "🎧 음성을 듣고 알맞은 뜻을 고르세요", sub: "청취 평가 #12 (3과 누적 청취)", prompt: "3과 위치 표현과 4과 동사가 결합된 문장을 듣고 뜻을 고르세요", options: ["বাসায় আছে। এখন কোরিয়ান ভাষা শিখছে। (At home. Studying Korean now.)", "স্কুলে আছে। এখন বই পড়ছে। (At school. Reading a book.)", "লাইব্রেরিতে আছে। গান শুনছে। (At library. Listening to music.)", "বাড়ির বাইরে আছে। কফি পান করছে। (Outside house. Drinking coffee.)"], ans: 0, speak: "집에 있어요. 지금 한국어를 공부해요.", explain: "들려준 문장: '집에 있어요. 지금 한국어를 공부해요.'" }
+      ]
+    };
+
+    const partLabels = {
+      PART1: "Part 1: 1~3과 누적 복습",
+      PART2: "Part 2: 기본 동사 10개 어휘",
+      PART3: "Part 3: -아요/어요 & 을/를 문법",
+      PART4: "Part 4: 원어민 음성 청취 평가"
+    };
+
+    let activePart = "PART1";
+    const partState = {
+      PART1: { idx: 0, answers: {} },
+      PART2: { idx: 0, answers: {} },
+      PART3: { idx: 0, answers: {} },
+      PART4: { idx: 0, answers: {} }
+    };
+
+    function shuffleOptionsForPart(partKey) {
+      quizBank[partKey].forEach(item => {
+        const correctText = item.options[item.ans];
+        item._shuffled = [...item.options].sort(() => Math.random() - 0.5);
+        item._correctText = correctText;
+      });
+    }
+
+    Object.keys(quizBank).forEach(shuffleOptionsForPart);
+
+    function switchQuizPart(partKey) {
+      stopSpeech();
+      activePart = partKey;
+
+      Object.keys(quizBank).forEach(k => {
+        const btn = document.getElementById(`tab_${k}`);
+        if (!btn) return;
+        if (k === partKey) {
+          btn.className = "quiz-tab-btn p-3 rounded-2xl border-2 border-cyan-600 bg-cyan-600 text-white text-left transition shadow-sm";
+          const subDiv = btn.querySelector("div:nth-child(2)");
+          if (subDiv) subDiv.className = "text-[11px] opacity-90 mt-0.5";
+        } else {
+          btn.className = "quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition";
+          const subDiv = btn.querySelector("div:nth-child(2)");
+          if (subDiv) subDiv.className = "text-[11px] text-slate-500 mt-0.5";
+        }
+      });
+
+      renderActiveQuiz();
+    }
+
+    function renderActiveQuiz() {
+      const list = quizBank[activePart];
+      const state = partState[activePart];
+      const qObj = list[state.idx];
+
+      document.getElementById("activePartBadge").textContent = partLabels[activePart];
+      document.getElementById("activeQuestionCounter").textContent = `문제 ${state.idx + 1} / ${list.length}`;
+      document.getElementById("quizProgressBar").style.width = `${Math.round(((state.idx + 1) / list.length) * 100)}%`;
+
+      document.getElementById("quizSubTag").textContent = qObj.sub;
+      document.getElementById("quizPromptText").textContent = qObj.prompt;
+      document.getElementById("quizMainDisplay").textContent = qObj.q;
+
+      const listenBox = document.getElementById("listeningPlayBox");
+      if (activePart === "PART4") {
+        listenBox.classList.remove("hidden");
+      } else {
+        listenBox.classList.add("hidden");
+      }
+
+      const prevBtn = document.getElementById("prevQuizBtn");
+      const nextBtn = document.getElementById("nextQuizBtn");
+      prevBtn.disabled = (state.idx === 0);
+      nextBtn.innerHTML = (state.idx === list.length - 1)
+        ? `첫 문제로 <i class="fa-solid fa-rotate-right ml-1"></i>`
+        : `다음 문제 <i class="fa-solid fa-chevron-right ml-1"></i>`;
+
+      const existing = state.answers[state.idx];
+      const optionsBox = document.getElementById("quizOptionsGrid");
+      const feedbackBox = document.getElementById("quizFeedbackBox");
+      const replayBtn = document.getElementById("replayAnswerAudioBtn");
+
+      optionsBox.innerHTML = "";
+      feedbackBox.classList.add("hidden");
+      replayBtn.classList.add("hidden");
+
+      qObj._shuffled.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        const isCorrectOpt = (optText === qObj._correctText);
+
+        btn.className = "p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali";
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+          <span>${optText}</span>
+        `;
+
+        if (existing) {
+          btn.disabled = true;
+          if (isCorrectOpt) {
+            btn.className = "p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-left flex items-center gap-3 font-bold text-sm bengali shadow-sm";
+          } else if (existing.selected === optText && !existing.isCorrect) {
+            btn.className = "p-4 rounded-2xl border-2 border-rose-500 bg-rose-500 text-white text-left flex items-center gap-3 font-bold text-sm bengali";
+          } else {
+            btn.className += " opacity-50";
+          }
+        } else {
+          btn.onclick = () => selectQuizOption(optText);
+        }
+
+        optionsBox.appendChild(btn);
+      });
+
+      if (existing) {
+        replayBtn.classList.remove("hidden");
+        feedbackBox.classList.remove("hidden");
+        if (existing.isCorrect) {
+          feedbackBox.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-xs sm:text-sm space-y-1";
+          feedbackBox.innerHTML = `
+            <div class="font-black text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>정답입니다! (সঠিক উত্তর!)</div>
+            <div class="text-slate-700 font-semibold bengali">${qObj.explain}</div>
+          `;
+        } else {
+          feedbackBox.className = "p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-950 text-xs sm:text-sm space-y-1";
+          feedbackBox.innerHTML = `
+            <div class="font-black text-rose-700"><i class="fa-solid fa-circle-xmark mr-1"></i>아쉽습니다! 정답은 '${qObj._correctText}' 입니다.</div>
+            <div class="text-slate-800 font-semibold bengali">${qObj.explain}</div>
+          `;
+        }
+      }
+
+      updateQuizScoreBadges();
+    }
+
+    function selectQuizOption(selectedText) {
+      const list = quizBank[activePart];
+      const state = partState[activePart];
+      const qObj = list[state.idx];
+
+      const isCorrect = (selectedText === qObj._correctText);
+      state.answers[state.idx] = { selected: selectedText, isCorrect };
+
+      renderActiveQuiz();
+      if (qObj.speak) {
+        speakKorean(qObj.speak);
+      }
+    }
+
+    function playActiveQuizAudio() {
+      const qObj = quizBank[activePart][partState[activePart].idx];
+      if (qObj && qObj.speak) {
+        speakKorean(qObj.speak);
+      }
+    }
+
+    function nextQuizQuestion() {
+      stopSpeech();
+      const list = quizBank[activePart];
+      const state = partState[activePart];
+      state.idx = (state.idx + 1) % list.length;
+      renderActiveQuiz();
+    }
+
+    function prevQuizQuestion() {
+      stopSpeech();
+      const state = partState[activePart];
+      if (state.idx > 0) {
+        state.idx--;
+        renderActiveQuiz();
+      }
+    }
+
+    function resetCurrentPart() {
+      stopSpeech();
+      partState[activePart] = { idx: 0, answers: {} };
+      shuffleOptionsForPart(activePart);
+      renderActiveQuiz();
+    }
+
+    function updateQuizScoreBadges() {
+      const currentAns = Object.values(partState[activePart].answers);
+      const partCorrect = currentAns.filter(a => a.isCorrect).length;
+      document.getElementById("partScoreBadge").textContent = `현재 파트 정답: ${partCorrect}개`;
+
+      let globalCorrect = 0;
+      Object.keys(partState).forEach(k => {
+        globalCorrect += Object.values(partState[k].answers).filter(a => a.isCorrect).length;
+      });
+      document.getElementById("globalCorrectCount").textContent = globalCorrect;
+    }
+
+    // =========================================================================
+    // 7. 쓰기 캔버스 로직
+    // =========================================================================
+    let canvas, ctx;
+    let isDrawing = false;
+    const writeSentences = [
+      "한국어를 공부해요.",
+      "지금 무엇을 해요?",
+      "음악을 들어요.",
+      "친구를 만나요.",
+      "불고기를 먹어요."
+    ];
+    let currentWriteSent = writeSentences[0];
+
+    function initCanvas() {
+      canvas = document.getElementById("paintCanvas");
+      if (!canvas) return;
+      ctx = canvas.getContext("2d");
+
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * 2;
+      canvas.height = rect.height * 2;
+      ctx.scale(2, 2);
+
+      ctx.strokeStyle = "#0891b2";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      canvas.addEventListener("mousedown", (e) => {
+        isDrawing = true;
+        const r = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+      });
+      canvas.addEventListener("mousemove", (e) => {
+        if (!isDrawing) return;
+        const r = canvas.getBoundingClientRect();
+        ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+        ctx.stroke();
+      });
+      canvas.addEventListener("mouseup", () => isDrawing = false);
+      canvas.addEventListener("mouseleave", () => isDrawing = false);
+
+      canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        isDrawing = true;
+        ctx.beginPath();
+        ctx.moveTo(touch.clientX - r.left, touch.clientY - r.top);
+      });
+      canvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        if (!isDrawing) return;
+        const touch = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        ctx.lineTo(touch.clientX - r.left, touch.clientY - r.top);
+        ctx.stroke();
+      });
+      canvas.addEventListener("touchend", () => isDrawing = false);
+
+      renderWritingPicker();
+    }
+
+    function renderWritingPicker() {
+      const box = document.getElementById("writingSentencePicker");
+      if (!box) return;
+      box.innerHTML = "";
+      writeSentences.forEach(s => {
+        const btn = document.createElement("button");
+        btn.className = `px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${currentWriteSent === s ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`;
+        btn.textContent = s;
+        btn.onclick = () => {
+          currentWriteSent = s;
+          document.getElementById("canvasGuideText").textContent = s;
+          clearCanvas();
+          renderWritingPicker();
+          speakKorean(s);
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function clearCanvas() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // =========================================================================
+    // 8. 수업 정보 실시간 수정 & HTML 다운로드
+    // =========================================================================
+    function updateLessonInfo() {
+      const dateVal = document.getElementById("lessonDateInput").value;
+      const selectInst = document.getElementById("instructorSelect").value;
+      const customInstInput = document.getElementById("customInstructorInput");
+      const durationVal = document.getElementById("lessonDurationInput").value;
+
+      let instructorName = selectInst;
+      if (selectInst === "직접입력") {
+        customInstInput.classList.remove("hidden");
+        instructorName = customInstInput.value.trim() || "강사 미지정";
+      } else {
+        customInstInput.classList.add("hidden");
+      }
+
+      document.getElementById("displayDate").textContent = dateVal || "일자 미지정";
+      document.getElementById("displayInstructor").textContent = `담당: ${instructorName} (${durationVal || '3시간'})`;
+    }
+
+    function downloadHTMLFile() {
+      const dateInput = document.getElementById("lessonDateInput");
+      if (dateInput) dateInput.setAttribute("value", dateInput.value);
+
+      const durationInput = document.getElementById("lessonDurationInput");
+      if (durationInput) durationInput.setAttribute("value", durationInput.value);
+
+      const customInput = document.getElementById("customInstructorInput");
+      if (customInput) customInput.setAttribute("value", customInput.value);
+
+      const fullHTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([fullHTML], { type: "text/html;charset=utf-8" });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "KNU_방글라데시_세종1권_4과_한국어를공부해요.html";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(downloadUrl);
+    }
+
+    window.onload = function() {
+      loadKoreanVoices();
+      renderVerbVocab();
+      renderMatchGame();
+      renderExpandedPractice();
+      updateActionTrainer();
+      renderDialogue();
+      renderActiveQuiz();
+      initCanvas();
+      updateLessonInfo();
+    };
+  </script>
+
+</body></html>

@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="ko"><head><script data-bard-client-injected="true">(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6IjExNjRiNzdiNDMzZDdhMDAyMWI4NjE4YjhjYTU3ZTMyZGI5MWUxMTMiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIxMjIxNTM1NjY5NTc1NTc0NDAxNSIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzEzNGZlYjYyZGFlNzRlMDhfaGFuZ3VsX2xlc3Nvbl8xMC5odG1sLTU0MSJ9LCJleHAiOjE3OTQ3OTM3NjUsImlhdCI6MTc5NDc5MDE2NSwiYWxnIjoiUlMyNTYifQ.nk10bB1WsuBsInrdeRUaHYQBw3cDQNT5i2aqWxhO-J-MUuulLhE9UuJzZdxe-oPuRtcGdc662FBYrd5L07VQmvxi6MzPzEGemG2HRrraYvA8I3xSZynewBR_tpSO0mRojHp7Iy7GZcDnSFkVzL4G0YXSxlMp2FzwdAKrjZByS_mioogDfll27Gmqt7o1lj0SuWEOU4XfzKQ2V9fFuyoL3nIo66HixKQ4LGfwW5faY7PtNQdZRqiduOWizESwZ8LX1Npa7LnLLiPcOdiMHP6ixEPnGl5dpoBEY5KIB9JDLmatNHrA9KfIs5n-RxqQjw6u7WizT5k71fW4SBJAjvsMzQ","c_134feb62dae74e08_hangul_lesson_10.html-541")</script><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.j=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.i="";var l=0,t=null,r=null,q=[],F=new TextEncoder,G=new TextDecoder;
+c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*16|0;return(f===
+"x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;(g=t)==null||g.postMessage(a)}};
+Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3-flash-preview","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KNU Foundation Program - 제10과: 1단계 완결 한글 100% 읽기 평가 &amp; 유창성 진단</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Noto+Sans+Bengali:wght@400;600;700&amp;family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Noto Sans Bengali', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .bengali {
+      font-family: 'Noto Sans Bengali', sans-serif;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 10mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 10.5px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page-break-avoid {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0px}.-bottom-8{bottom:-2rem}.-right-6{right:-1.5rem}.top-0{top:0px}.z-10{z-index:10}.z-30{z-index:30}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:0.25rem}.mr-1{margin-right:0.25rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-1\.5{margin-top:0.375rem}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-44{height:11rem}.h-full{height:100%}.h-6{height:1.5rem}.min-h-screen{min-height:100vh}.w-full{width:100%}.w-6{width:1.5rem}.min-w-\[240px\]{min-width:240px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.cursor-crosshair{cursor:crosshair}.cursor-pointer{cursor:pointer}.touch-none{touch-action:none}.select-none{-webkit-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.gap-6{gap:1.5rem}.gap-2\.5{gap:0.625rem}.space-x-3 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.75rem * var(--tw-space-x-reverse));margin-left:calc(0.75rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-8 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-l-4{border-left-width:4px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254 / var(--tw-border-opacity, 1))}.border-indigo-600{--tw-border-opacity:1;border-color:rgb(79 70 229 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-rose-600{--tw-border-opacity:1;border-color:rgb(225 29 72 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-500{--tw-border-opacity:1;border-color:rgb(100 116 139 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-teal-500{--tw-border-opacity:1;border-color:rgb(20 184 166 / var(--tw-border-opacity, 1))}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-amber-600{--tw-border-opacity:1;border-color:rgb(217 119 6 / var(--tw-border-opacity, 1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228 / var(--tw-border-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11 / var(--tw-bg-opacity, 1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229 / var(--tw-bg-opacity, 1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255 / var(--tw-bg-opacity, 1))}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.bg-slate-50\/70{background-color:rgb(248 250 252 / 0.7)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-teal-50{--tw-bg-opacity:1;background-color:rgb(240 253 250 / var(--tw-bg-opacity, 1))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-amber-50{--tw-gradient-from:#fffbeb var(--tw-gradient-from-position);--tw-gradient-to:rgb(255 251 235 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-amber-700{--tw-gradient-from:#b45309 var(--tw-gradient-from-position);--tw-gradient-to:rgb(180 83 9 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-orange-600{--tw-gradient-to:rgb(234 88 12 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #ea580c var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-orange-50{--tw-gradient-to:#fff7ed var(--tw-gradient-to-position)}.to-rose-700{--tw-gradient-to:#be123c var(--tw-gradient-to-position)}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.pb-2{padding-bottom:0.5rem}.pb-3{padding-bottom:0.75rem}.pl-3{padding-left:0.75rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pl-8{padding-left:2rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-9xl{font-size:8rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-amber-100{--tw-text-opacity:1;color:rgb(254 243 199 / var(--tw-text-opacity, 1))}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-indigo-950{--tw-text-opacity:1;color:rgb(30 27 75 / var(--tw-text-opacity, 1))}.text-purple-800{--tw-text-opacity:1;color:rgb(107 33 168 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-yellow-200{--tw-text-opacity:1;color:rgb(254 240 138 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-teal-700{--tw-text-opacity:1;color:rgb(15 118 110 / var(--tw-text-opacity, 1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.placeholder-white\/50::placeholder{color:rgb(255 255 255 / 0.5)}.accent-amber-600{accent-color:#d97706}.opacity-10{opacity:0.1}.opacity-20{opacity:0.2}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:border-indigo-300:hover{--tw-border-opacity:1;border-color:rgb(165 180 252 / var(--tw-border-opacity, 1))}.hover\:bg-amber-600:hover{--tw-bg-opacity:1;background-color:rgb(217 119 6 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-300:hover{--tw-bg-opacity:1;background-color:rgb(203 213 225 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.hover\:bg-amber-50:hover{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:text-slate-900:focus{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-amber-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(245 158 11 / var(--tw-ring-opacity, 1))}.focus\:ring-rose-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(244 63 94 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width: 640px){.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}.md\:pl-0{padding-left:0px}.md\:text-right{text-align:right}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:px-8{padding-left:2rem;padding-right:2rem}}@media print{.print\:block{display:block}}.\[\&\>option\]\:text-slate-900>option{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}</style></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center space-x-3">
+        <div class="bg-amber-600 text-white p-2.5 rounded-xl shadow-md flex items-center justify-center">
+          <i class="fa-solid fa-trophy text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">KNU Foundation Bangladesh (Batch 03)</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">#10회차 (1단계 수료 평가)</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">제10과: 1단계 완결 — 한글 100% 읽기 평가 &amp; 문장 낭독 유창성 진단</p>
+        </div>
+      </div>
+      
+      <!-- 상단 액션 도구 모음 -->
+      <div class="flex items-center gap-2">
+        <button onclick="downloadHTMLFile()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-300 shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-download text-amber-600"></i>
+          HTML 다운로드
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-print"></i>
+          A4 인쇄 / PDF 저장
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인쇄 전용 헤더 -->
+  <div class="hidden print:block text-center pb-3 border-b-2 border-slate-800 mb-4">
+    <h1 class="text-xl font-black text-slate-900">제10과: 1단계 완결 — 한글 100% 읽기 평가 &amp; 문장 낭독 유창성 진단</h1>
+    <p class="text-xs text-slate-600 mt-1 bengali">
+      KNU Foundation Bangladesh Foundation Program | ধাপ ১ সমাপনী: হান্‌গুল ১০০% পঠন মূল্যায়ন ও সাবলীলতা পরীক্ষা
+    </p>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 flex-1">
+
+    <!-- 0. 강의 소개 배너 -->
+    <section class="bg-gradient-to-r from-amber-700 via-orange-600 to-rose-700 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden page-break-avoid">
+      <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="space-y-2 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold tracking-wide">
+            <i class="fa-solid fa-medal text-yellow-200"></i> 1단계 한글 과정 총결산 &amp; 세종한국어 1권 진입 진단
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">অভিনন্দন! হান্‌গুল ১০০% পঠন চূড়ান্ত মূল্যায়ন</h2>
+          <p class="text-xs sm:text-sm text-amber-100 leading-relaxed bengali">
+            গত ৯টি ক্লাসে শেখা সব বর্ণ, বাৎছিম, উচ্চারণ নিয়ম এবং বাক্য গঠনের ওপর ভিত্তি করে আজ আমরা <strong>এলোমেলো ২০টি শব্দ এবং ৫টি ছোট বাক্য</strong> নির্ভুলভাবে ও সাবলীল গতিতে পড়ার চূড়ান্ত পরীক্ষা দেব!
+          </p>
+        </div>
+
+        <!-- 직접 수정 가능한 수업 진행 일자 & 담당 강사 카드 -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center min-w-[240px] space-y-2">
+          <span class="text-xs text-amber-200 font-medium block">수업 진행 정보 (직접 수정 가능)</span>
+          
+          <!-- 화면 편집용 입력 폼 (No Print) -->
+          <div class="no-print space-y-2 text-left">
+            <div>
+              <label class="text-[10px] text-amber-200 block mb-0.5">수업 일자:</label>
+              <input type="text" id="lessonDateInput" value="2026. 11. 23 (월)" oninput="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition">
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="text-[10px] text-amber-200 block mb-0.5">담당 강사:</label>
+                <select id="instructorSelect" onchange="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none transition cursor-pointer [&amp;&gt;option]:text-slate-900">
+                  <option value="유충선 강사" selected="">유충선 강사</option>
+                  <option value="이종혁 강사">이종혁 강사</option>
+                  <option value="전현진 강사">전현진 강사</option>
+                  <option value="직접입력">직접 입력</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] text-amber-200 block mb-0.5">강의 시간:</label>
+                <input type="text" id="lessonDurationInput" value="3시간" oninput="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition">
+              </div>
+            </div>
+            <input type="text" id="customInstructorInput" placeholder="강사명 직접 입력" oninput="updateLessonInfo()" class="hidden w-full bg-white/20 border border-white/30 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition" value="">
+          </div>
+
+          <!-- 화면 및 인쇄용 텍스트 디스플레이 -->
+          <div class="pt-1 border-t border-white/10 text-center">
+            <span id="displayDate" class="text-base sm:text-lg font-black block text-white">2026. 11. 23 (월)</span>
+            <span id="displayInstructor" class="text-xs text-yellow-200 font-bold block mt-0.5">담당: 유충선 강사 (3시간)</span>
+          </div>
+        </div>
+      </div>
+      <div class="absolute -right-6 -bottom-8 opacity-10 text-9xl text-white pointer-events-none">
+        평가
+      </div>
+    </section>
+
+    <!-- 1. 1:1 구두 낭독 스톱워치 & 실시간 강사 평가 채점기 (Oral Fluency Timer & Rubric) -->
+    <section class="space-y-4 page-break-avoid no-print">
+      <div class="flex items-center justify-between border-l-4 border-rose-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">1. 1:1 구두 낭독 속도 측정기 &amp; 강사 평가 시트 (Oral Evaluation Tool)</h3>
+          <p class="text-xs text-slate-500 bengali">학생별 단어 20개 + 문장 5개 낭독 시간과 정확도를 실시간으로 기록하고 진단합니다</p>
+        </div>
+        <button onclick="resetEvaluator()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition">
+          <i class="fa-solid fa-rotate-left mr-1"></i> 평가 초기화
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 좌측: 낭독 스톱워치 및 학생 정보 (5 cols) -->
+        <div class="lg:col-span-5 bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <label class="text-xs font-bold text-slate-700 block">평가 대상 학생 이름 (Student Name):</label>
+            <input type="text" id="evalStudentName" placeholder="예: Md. Tanvir Rahman" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 text-center space-y-2 shadow-inner">
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">낭독 소요 시간 (Reading Timer)</span>
+            <div id="timerDisplay" class="text-4xl font-black font-mono text-slate-900 tracking-wider">00:05.3</div>
+            <div class="text-[11px] font-semibold text-emerald-700" id="timerBenchmark">목표 기준: 60초 이내 (유창함) / 90초 이내 (양호)</div>
+            <div class="flex justify-center gap-2 pt-2">
+              <button onclick="startTimer()" id="startTimerBtn" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                <i class="fa-solid fa-play mr-1"></i> 시작
+              </button>
+              <button onclick="pauseTimer()" class="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-xl shadow-sm transition">
+                <i class="fa-solid fa-pause mr-1"></i> 정지
+              </button>
+              <button onclick="resetTimer()" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl transition">
+                리셋
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: 4대 영역 실시간 채점 체크 및 종합 진단 (7 cols) -->
+        <div class="lg:col-span-7 flex flex-col justify-between space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+              <div class="flex justify-between font-bold text-slate-800">
+                <span>① 기본 자모음·복합모음 정확도</span>
+                <span class="text-amber-700 font-mono" id="scoreVal1">25 / 25점</span>
+              </div>
+              <input type="range" id="rubric1" min="0" max="25" value="25" oninput="calculateEvalScore()" class="w-full accent-amber-600 cursor-pointer">
+              <span class="text-[10px] text-slate-500 block">평음·격음·경음 및 복합모음 구분</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+              <div class="flex justify-between font-bold text-slate-800">
+                <span>② 대표 7종성 &amp; 겹받침 발음</span>
+                <span class="text-amber-700 font-mono" id="scoreVal2">25 / 25점</span>
+              </div>
+              <input type="range" id="rubric2" min="0" max="25" value="25" oninput="calculateEvalScore()" class="w-full accent-amber-600 cursor-pointer">
+              <span class="text-[10px] text-slate-500 block">끝소리 닫힘 및 겹받침 선택 규칙</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+              <div class="flex justify-between font-bold text-slate-800">
+                <span>③ 연음 법칙 &amp; 비음화 적용</span>
+                <span class="text-amber-700 font-mono" id="scoreVal3">25 / 25점</span>
+              </div>
+              <input type="range" id="rubric3" min="0" max="25" value="25" oninput="calculateEvalScore()" class="w-full accent-amber-600 cursor-pointer">
+              <span class="text-[10px] text-slate-500 block">한국어[한구거], 입니다[임니다] 자연스러움</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+              <div class="flex justify-between font-bold text-slate-800">
+                <span>④ 어절 끊어 읽기 &amp; 문장 억양</span>
+                <span class="text-amber-700 font-mono" id="scoreVal4">25 / 25점</span>
+              </div>
+              <input type="range" id="rubric4" min="0" max="25" value="25" oninput="calculateEvalScore()" class="w-full accent-amber-600 cursor-pointer">
+              <span class="text-[10px] text-slate-500 block">띄어쓰기 단위 호흡 및 평서/의문 억양</span>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-xs font-bold text-amber-900 block">1단계 한글 읽기 종합 진단 결과:</span>
+              <span id="evalComment" class="text-xs text-slate-700 font-semibold bengali">한글 100% 마스터 완료! 세종한국어 1권 진입에 완벽히 준비되었습니다.</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="totalEvalScore" class="text-2xl font-black text-rose-700 font-mono">100점</span>
+              <span id="totalEvalGrade" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-black">PASS (우수)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 구두 낭독 평가 시험지: 무작위 핵심 단어 20선 (Test Set A / B / C) -->
+    <section class="space-y-4 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-indigo-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">2. 구두 낭독 평가 (Part 1): 무작위 핵심 단어 20선</h3>
+          <p class="text-xs text-slate-500 bengali">1~9과 전 범위에서 엄선한 ২০টি শব্দ বিরতিহীনভাবে জোরে পড়ুন</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <div class="flex rounded-xl border border-slate-300 overflow-hidden text-xs font-bold">
+            <button onclick="switchTestSet('A')" class="set-btn px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-100" data-set="A">Set A</button>
+            <button onclick="switchTestSet('B')" class="set-btn px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-100" data-set="B">Set B</button>
+            <button onclick="switchTestSet('C')" class="set-btn px-3 py-1.5 bg-indigo-600 text-white" data-set="C">Set C</button>
+          </div>
+          <button onclick="shuffleCurrentSet()" class="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold rounded-xl border border-slate-300 transition">
+            <i class="fa-solid fa-shuffle text-indigo-600 mr-1"></i> 순서 섞기
+          </button>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200 cursor-pointer select-none">
+            <input type="checkbox" id="examModeCheckbox" onchange="toggleExamMode()" class="rounded text-rose-600 focus:ring-rose-500">
+            시험 모드 (발음기호 전체 숨김)
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3" id="examWordsGrid"><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#1</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[여우]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">여우</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[yeo-u]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[ইয়ো-উ]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">শেয়াল (Fox)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#2</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[피아노]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">피아노</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[pi-a-no]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[ফি-আ-নো]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">পিয়ানো (Piano)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#3</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[뿌리]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">뿌리</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[ppu-ri]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[প্পু-রি]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">শিকড় (Root)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#4</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[수박]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">수박</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[su-bak]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[সু-বাক্]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">তরমুজ (Watermelon)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#5</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[입]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">입</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[ip]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[ইপ্]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">মুখ (Mouth)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#6</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[강]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">강</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[gang]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[গাং]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">নদী (River)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#7</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[안따]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">앉다</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[an-tta]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[আন-ত্তা]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">বসা (To sit)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#8</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[만타]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">많다</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[man-ta]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[মান-থা]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">অনেক (Many)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#9</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[점따]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">젊다</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[jeom-tta]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[জম-ত্তা]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">তরুণ (Young)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#10</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[감사함니다]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">감사합니다</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[gam-sa-ham-ni-da]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[খাম-সা-হাম-নি-দা]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">ধন্যবাদ (Thank you)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#11</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[항년]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">학년</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[hang-nyeon]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[হাং-নিয়ন]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">শ্রেণি (Grade)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#12</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[단는]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">닫는</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[dan-neun]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[দান্-নুন]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">বন্ধ করা (Closing)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#13</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[부모님]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">부모님</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[bu-mo-nim]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[বু-মো-নিম]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">মা-বাবা (Parents)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#14</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[어깨]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">어깨</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[eo-kkae]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[অ-ক্কে]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">কাঁধ (Shoulder)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#15</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[오렌지]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">오렌지</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[o-ren-ji]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[ও-রেন-জি]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">কমলা (Orange)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#16</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[공책]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">공책</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[gong-chaek]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[গোং-ছেক্]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">খাতা (Notebook)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#17</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[우산]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">우산</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[u-san]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[উ-সান]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">ছাতা (Umbrella)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#18</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[열쐬]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">열쇠</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[yeol-ssoe]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[ইয়ল-স্সোয়ে]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">চাবি (Key)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#19</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[아홉]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">아홉</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[a-hop]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[আ-হোপ্]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">নয় (Nine)</div>
+          </div><div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#20</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">[친구]</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">친구</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[chin-gu]</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">[ছিন-গু]</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">বন্ধু (Friend)</div>
+          </div></div>
+    </section>
+
+    <!-- 3. 구두 낭독 평가 시험지: 실전 단문 5선 (Part 2) -->
+    <section class="space-y-4 page-break-avoid">
+      <div class="flex items-center justify-between border-l-4 border-emerald-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">3. 구두 낭독 평가 (Part 2): 실전 문장 5선</h3>
+          <p class="text-xs text-slate-500 bengali">띄어쓰기와 억양, 음운 규칙을 살려 ৫টি বাক্য সাবলীলভাবে পড়ুন</p>
+        </div>
+        <span class="text-xs font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">5 Sentences</span>
+      </div>
+
+      <div class="space-y-2.5" id="examSentencesList"><div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">1</span>
+                <span class="text-lg sm:text-xl font-black text-slate-900">이분은 우리 한국어 선생님입니다.</span>
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">이분은 / 우리 / 한국어 / 선생님입니다. ↘</span>
+              </div>
+              <div class="pl-8 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-rose-600">실제 발음: [이부는 우리 한구거 선생니밈니다]</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-mono font-bold text-indigo-600">[I-bu-neun u-ri han-gu-geo seon-saeng-ni-mim-ni-da]</span>
+                <span class="text-slate-300">|</span>
+                <span class="bengali font-bold text-emerald-700">[ই-বু-নুন উ-রি হান্-গু-গ সন-সেং-নি-মিম-নি-দা]</span>
+              </div>
+            </div>
+            <div class="pl-8 md:pl-0 text-xs font-bold text-slate-700 bengali md:text-right">
+              ইনি আমাদের কোরিয়ান ভাষার শিক্ষক (This person is our Korean teacher)
+            </div>
+          </div><div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">2</span>
+                <span class="text-lg sm:text-xl font-black text-slate-900">저기는 대학교 기숙사입니다.</span>
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">저기는 / 대학교 / 기숙사입니다. ↘</span>
+              </div>
+              <div class="pl-8 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-rose-600">실제 발음: [저기는 대학교 기숙싸임니다]</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-mono font-bold text-indigo-600">[Jeo-gi-neun dae-hak-gyo gi-suk-ssa-im-ni-da]</span>
+                <span class="text-slate-300">|</span>
+                <span class="bengali font-bold text-emerald-700">[জ-গি-নুন দে-হাক্-গিয়ো গি-সুক্-স্সা-ইম-নি-দা]</span>
+              </div>
+            </div>
+            <div class="pl-8 md:pl-0 text-xs font-bold text-slate-700 bengali md:text-right">
+              ঐটি বিশ্ববিদ্যালয়ের ছাত্রাবাস (Over there is the university dormitory)
+            </div>
+          </div><div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">3</span>
+                <span class="text-lg sm:text-xl font-black text-slate-900">수업이 아주 쉽습니다.</span>
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">수업이 / 아주 / 쉽습니다. ↘</span>
+              </div>
+              <div class="pl-8 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-rose-600">실제 발음: [수어비 아주 쉽씀니다]</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-mono font-bold text-indigo-600">[Su-eo-bi a-ju swip-sseum-ni-da]</span>
+                <span class="text-slate-300">|</span>
+                <span class="bengali font-bold text-emerald-700">[সু-অ-বি আ-জু সুইপ-সুম-নি-দা]</span>
+              </div>
+            </div>
+            <div class="pl-8 md:pl-0 text-xs font-bold text-slate-700 bengali md:text-right">
+              ক্লাসটি খুবই সহজ (The class is very easy)
+            </div>
+          </div><div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">4</span>
+                <span class="text-lg sm:text-xl font-black text-slate-900">우리는 좋은 친구입니다.</span>
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">우리는 / 좋은 / 친구입니다. ↘</span>
+              </div>
+              <div class="pl-8 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-rose-600">실제 발음: [우리는 조은 친구임니다]</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-mono font-bold text-indigo-600">[U-ri-neun jo-eun chin-gu-im-ni-da]</span>
+                <span class="text-slate-300">|</span>
+                <span class="bengali font-bold text-emerald-700">[উ-রি-নুন জো-উন ছিন-গু-ইম-নি-দা]</span>
+              </div>
+            </div>
+            <div class="pl-8 md:pl-0 text-xs font-bold text-slate-700 bengali md:text-right">
+              আমরা ভালো বন্ধু (We are good friends)
+            </div>
+          </div><div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">5</span>
+                <span class="text-lg sm:text-xl font-black text-slate-900">수고하셨습니다! 내일 또 만나요!</span>
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">수고하셨습니다! ↘ / 내일 / 또 / 만나요! ↘</span>
+              </div>
+              <div class="pl-8 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-rose-600">실제 발음: [수고하셔씀니다! 내일 또 만나요!]</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-mono font-bold text-indigo-600">[Su-go-ha-syeot-sseum-ni-da! Nae-il tto man-na-yo!]</span>
+                <span class="text-slate-300">|</span>
+                <span class="bengali font-bold text-emerald-700">[সু-গো-হা-শিয়ত্-সুম-নি-দা! নে-ইল ত্বো মান্-না-য়ো!]</span>
+              </div>
+            </div>
+            <div class="pl-8 md:pl-0 text-xs font-bold text-slate-700 bengali md:text-right">
+              ভালো কাজ করেছেন! আগামীকাল আবার দেখা হবে! (Well done! See you tomorrow!)
+            </div>
+          </div></div>
+    </section>
+
+    <!-- 4. 1~9과 핵심 발음 함정 최종 점검표 (Common Pronunciation Traps) -->
+    <section class="space-y-3 page-break-avoid">
+      <div class="flex items-center gap-2 border-l-4 border-amber-500 pl-3">
+        <h3 class="text-lg font-black text-slate-900">4. 세종한국어 1권 진입 전 최종 체크: 4대 핵심 발음 규칙 요약</h3>
+        <span class="text-xs text-slate-500 bengali">সবচেয়ে বেশি ভুল হয় এমন ৪টি উচ্চারণ নিয়ম চূড়ান্ত রিভিশন</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+          <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-[10px]">규칙 1: 연음 (Liaison)</span>
+          <div class="font-black text-slate-900 text-sm">받침 + 모음(ㅇ) → 이어 읽기</div>
+          <p class="text-slate-600">한국어 → <strong>[한구거]</strong><br>책을 → <strong>[채글]</strong> / 물이 → <strong>[무리]</strong></p>
+          <span class="text-[11px] text-emerald-700 bengali block">বাৎছিম ওপরে উঠে স্বরবর্ণের সাথে যুক্ত হয়</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+          <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[10px]">규칙 2: 비음화 (Nasalization)</span>
+          <div class="font-black text-slate-900 text-sm">ㅂ + ㄴ/ㅁ → [ㅁ] 소리</div>
+          <p class="text-slate-600">감사합니다 → <strong>[감사함니다]</strong><br>학생입니다 → <strong>[학쌩임니다]</strong></p>
+          <span class="text-[11px] text-emerald-700 bengali block">'ㅂ' ধ্বনিটি 'ㄴ/ㅁ' এর আগে 'ㅁ' হয়ে যায়</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+          <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">규칙 3: 겹받침 선택 규칙</span>
+          <div class="font-black text-slate-900 text-sm">ㄺ[ㄱ], ㄻ[ㅁ], ㅄ[ㅂ], ㄵ[ㄴ]</div>
+          <p class="text-slate-600">닭 → <strong>[닥]</strong> / 삶 → <strong>[삼]</strong><br>없다 → <strong>[업따]</strong> / 앉다 → <strong>[안따]</strong></p>
+          <span class="text-[11px] text-emerald-700 bengali block">দুটি বর্ণের মধ্যে নির্দিষ্ট একটি ধ্বনি উচ্চারিত হয়</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-1.5">
+          <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-800 font-bold text-[10px]">규칙 4: ㅎ 탈락 및 격음화</span>
+          <div class="font-black text-slate-900 text-sm">받침 ㅎ + 모음 → ㅎ 묵음</div>
+          <p class="text-slate-600">좋은 → <strong>[조은]</strong> / 좋아요 → <strong>[조아요]</strong><br>많다 → <strong>[만타]</strong> (ㄴ+ㅎ → ㅌ)</p>
+          <span class="text-[11px] text-emerald-700 bengali block">স্বরবর্ণের আগে বাৎছিম 'ㅎ' অনুচ্চারিত থাকে</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 1단계 수료 인증 한글 쓰기 연습 캔버스 -->
+    <section class="space-y-4 page-break-avoid no-print">
+      <div class="flex items-center justify-between border-l-4 border-teal-500 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">5. 1단계 완결 기념 자기소개 문장 쓰기 (Graduation Writing)</h3>
+          <p class="text-xs text-slate-500 bengali">세종한국어 1권 첫 시간에 바로 쓸 수 있는 핵심 문장을 직접 써보세요</p>
+        </div>
+        <button onclick="clearCanvas()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition border border-slate-300">
+          <i class="fa-solid fa-eraser mr-1"></i> 지우기 (Clear)
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col md:flex-row items-center gap-6">
+        <div class="relative w-full max-w-md h-44 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden flex items-center justify-center shadow-inner">
+          <div class="absolute inset-0 pointer-events-none flex flex-col justify-center p-4 opacity-20">
+            <div class="w-full border-b-2 border-dashed border-slate-500"></div>
+          </div>
+          <span id="canvasGuideText" class="absolute text-slate-200 text-3xl sm:text-4xl font-black select-none pointer-events-none">만나서 반갑습니다.</span>
+          <canvas id="paintCanvas" class="relative z-10 w-full h-full cursor-crosshair touch-none" width="0" height="0"></canvas>
+        </div>
+
+        <div class="flex-1 space-y-3.5 w-full">
+          <div>
+            <span class="text-xs font-bold text-slate-700 block mb-1.5">연습할 수료 기념 문장 선택:</span>
+            <div class="flex flex-wrap gap-1.5" id="writingSentencePicker"><button class="px-2.5 py-1 rounded-lg font-bold text-xs border transition bg-amber-600 text-white border-amber-600">만나서 반갑습니다.</button><button class="px-2.5 py-1 rounded-lg font-bold text-xs border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">저는 학생입니다.</button><button class="px-2.5 py-1 rounded-lg font-bold text-xs border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">한국어가 재미있습니다.</button><button class="px-2.5 py-1 rounded-lg font-bold text-xs border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">선생님, 감사합니다.</button><button class="px-2.5 py-1 rounded-lg font-bold text-xs border transition bg-white text-slate-700 border-slate-200 hover:bg-slate-50">세종한국어를 배웁니다.</button></div>
+          </div>
+
+          <div class="flex items-center justify-between p-3.5 bg-amber-50 rounded-xl border border-amber-200">
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-amber-900 font-bold">선택 문장:</span>
+              <span id="writingTargetSentence" class="text-base sm:text-lg font-black text-amber-800 bg-white px-3 py-0.5 rounded-lg border border-amber-300 shadow-sm">만나서 반갑습니다.</span>
+              <span id="writingMeaningLabel" class="text-xs text-slate-600 font-bold bengali">দেখা হয়ে ভালো লাগলো (Nice to meet you)</span>
+            </div>
+            <button onclick="applyWritingSentence()" class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
+              쓰기판에 적용
+            </button>
+          </div>
+
+          <div class="p-3 bg-indigo-50 rounded-xl border border-indigo-200 text-xs text-indigo-950 leading-relaxed bengali">
+            <strong><i class="fa-solid fa-forward text-indigo-600 mr-1"></i>다음 시간 안내 (11회차부터):</strong><br>
+            다음 시간부터는 <strong>국립국어원 '세종한국어 1권'</strong> 본과 진도에 들어갑니다! 오늘 배운 읽기 능력을 바탕으로 국적, 직업, 자기소개 회화를 시작합니다.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 최종 종합 복습 퀴즈 (발음기호 완전 배제) -->
+    <section class="space-y-4 page-break-avoid">
+      <div class="flex items-center justify-between border-l-4 border-indigo-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">6. 1단계 최종 종합 복습 퀴즈 (Final Comprehensive Quiz)</h3>
+          <p class="text-xs text-slate-500 bengali">발음기호 없이 1~9과 전체 핵심 어휘·발음·문장 이해도를 최종 점검하세요</p>
+        </div>
+        <span class="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-full">
+          발음기호 숨김 모드
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 퀴즈 1: 실제 소리 및 뜻 종합 퀴즈 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-question text-amber-600"></i> 종합 단어·문장 의미 맞히기
+            </span>
+            <span id="wordQuizCounter" class="text-xs font-bold text-slate-400">문제 1 / 10</span>
+          </div>
+
+          <div class="text-center py-5 bg-slate-50 rounded-xl border border-slate-200 px-3">
+            <span class="text-xs text-slate-400 block mb-1">다음 한국어의 올바른 뜻은 무엇일까요?</span>
+            <span id="quizWordDisplay" class="text-3xl font-black text-slate-900 tracking-wide">할아버지</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2" id="quizWordOptions"><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-amber-50 text-slate-800 text-xs font-semibold text-left transition bengali">দাদি / নানি (Grandmother)</button><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-amber-50 text-slate-800 text-xs font-semibold text-left transition bengali">শিক্ষক (Teacher)</button><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-amber-50 text-slate-800 text-xs font-semibold text-left transition bengali">দাদা / নানা (Grandfather)</button><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-amber-50 text-slate-800 text-xs font-semibold text-left transition bengali">বন্ধু (Friend)</button></div>
+
+          <div id="quizFeedback" class="hidden p-3 rounded-xl text-xs font-bold text-center"></div>
+
+          <div class="flex justify-between items-center pt-1 border-t border-slate-100">
+            <span id="quizScoreText" class="text-xs font-bold text-amber-700">점수: 0점</span>
+            <button onclick="nextWordQuiz()" class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition">
+              다음 문제 (Next) <i class="fa-solid fa-chevron-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 퀴즈 2: 방글라 뜻을 보고 올바른 한글 표기 고르기 -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-puzzle-piece text-emerald-600"></i> 뜻에 맞는 정확한 한글 표기 고르기
+            </span>
+            <span id="meaningQuizCounter" class="text-xs font-bold text-slate-400">문제 1 / 10</span>
+          </div>
+
+          <div class="text-center py-5 bg-slate-50 rounded-xl border border-slate-200 px-3">
+            <span class="text-xs text-slate-400 block mb-1">다음 의미에 알맞은 한국어 표현을 고르세요</span>
+            <span id="quizMeaningDisplay" class="text-xl font-black text-emerald-700 bengali">দাদা / নানা (Grandfather)</span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2" id="quizMeaningOptions"><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-800 text-sm font-black text-left transition">할아버지</button><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-800 text-sm font-black text-left transition">닭고기</button><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-800 text-sm font-black text-left transition">한국어가 재미있습니다.</button><button class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-800 text-sm font-black text-left transition">책을 펴세요.</button></div>
+
+          <div id="quizMeaningFeedback" class="hidden p-3 rounded-xl text-xs font-bold text-center"></div>
+
+          <div class="flex justify-between items-center pt-1 border-t border-slate-100">
+            <span id="meaningScoreText" class="text-xs font-bold text-emerald-600">점수: 0점</span>
+            <button onclick="nextMeaningQuiz()" class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold transition">
+              다음 문제 (Next) <i class="fa-solid fa-chevron-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 no-print">
+    <div class="max-w-7xl mx-auto px-4">
+      <p class="font-bold text-slate-700">KNU FOUNDATION BANGLADESH (KNUFBD) - Batch 03 Foundation Program</p>
+      <p class="mt-1">수업 시간: BD 10:00 - 13:00 (한국 시간 13:00 - 16:00) | 담당 강사진: 이종혁, 유충선, 전현진</p>
+    </div>
+  </footer>
+
+  <script>
+    // ==========================================
+    // 1. 1단계 구두 평가 세트 A / B / C 데이터 (각 20단어 + 5문장)
+    // ==========================================
+    const evaluationSets = {
+      A: {
+        words: [
+          { word: "우유", actual: "[우유]", eng: "[u-yu]", bng: "[উ-ইউ]", meaning: "দুধ (Milk)" },
+          { word: "토끼", actual: "[토끼]", eng: "[to-kki]", bng: "[থো-ক্কি]", meaning: "খরগোশ (Rabbit)" },
+          { word: "시계", actual: "[시계]", eng: "[si-gye]", bng: "[সি-গিয়ে]", meaning: "ঘড়ি (Clock)" },
+          { word: "의자", actual: "[의자]", eng: "[ui-ja]", bng: "[উই-জা]", meaning: "চেয়ার (Chair)" },
+          { word: "꽃", actual: "[꼳]", eng: "[kkot]", bng: "[ক্কোত্]", meaning: "ফুল (Flower)" },
+          { word: "밖", actual: "[박]", eng: "[bak]", bng: "[বাক্]", meaning: "বাইরে (Outside)" },
+          { word: "닭", actual: "[닥]", eng: "[dak]", bng: "[দাক্]", meaning: "মুরগি (Chicken)" },
+          { word: "값", actual: "[갑]", eng: "[gap]", bng: "[গাপ্]", meaning: "দাম (Price)" },
+          { word: "여덟", actual: "[여덜]", eng: "[yeo-deol]", bng: "[ইয়-দল]", meaning: "আট (Eight)" },
+          { word: "한국어", actual: "[한구거]", eng: "[han-gu-geo]", bng: "[হান্-গু-গ]", meaning: "কোরিয়ান ভাষা (Korean)" },
+          { word: "음악", actual: "[으막]", eng: "[eu-mak]", bng: "[উ-মাক্]", meaning: "সঙ্গীত (Music)" },
+          { word: "국물", actual: "[궁물]", eng: "[gung-mul]", bng: "[গুং-মুল]", meaning: "ঝোল/স্যুপ (Soup)" },
+          { word: "할아버지", actual: "[하라버지]", eng: "[ha-ra-beo-ji]", bng: "[হা-রা-ব-জি]", meaning: "দাদা/নানা (Grandfather)" },
+          { word: "손가락", actual: "[손까락]", eng: "[son-kka-rak]", bng: "[সোন-ক্কা-রাক্]", meaning: "আঙুল (Finger)" },
+          { word: "김치찌개", actual: "[김치찌개]", eng: "[gim-chi-jji-gae]", bng: "[গিম-ছি-চ্চি-গে]", meaning: "কিমচি স্টু (Kimchi stew)" },
+          { word: "지우개", actual: "[지우개]", eng: "[ji-u-gae]", bng: "[জি-উ-গে]", meaning: "রাবার (Eraser)" },
+          { word: "컴퓨터", actual: "[컴퓨터]", eng: "[keom-pyu-teo]", bng: "[খম-ফিউ-থ]", meaning: "কম্পিউটার (Computer)" },
+          { word: "휴대폰", actual: "[휴대폰]", eng: "[hyu-dae-pon]", bng: "[হিউ-দে-ফোন]", meaning: "মোবাইল ফোন (Phone)" },
+          { word: "다섯", actual: "[다섣]", eng: "[da-seot]", bng: "[দা-সত্]", meaning: "পাঁচ (Five)" },
+          { word: "선생님", actual: "[선생님]", eng: "[seon-saeng-nim]", bng: "[সন-সেং-নিম]", meaning: "শিক্ষক (Teacher)" }
+        ],
+        sentences: [
+          { korean: "안녕하세요? 만나서 반갑습니다.", chunk: "안녕하세요? ↗ / 만나서 / 반갑습니다. ↘", actual: "[안녕하세요? 만나서 반갑씀니다]", eng: "[An-nyeong-ha-se-yo? Man-na-seo ban-gap-sseum-ni-da]", bng: "[আন্‌-নিয়ং-হা-সে-য়ো? মান-না-স বান-গাপ-সুম-নি-দা]", meaning: "নমস্কার! দেখা হয়ে ভালো লাগলো (Hello! Nice to meet you)" },
+          { korean: "이것은 한국어 사전입니다.", chunk: "이것은 / 한국어 / 사전입니다. ↘", actual: "[이거슨 한구거 사저님니다]", eng: "[I-geo-seun han-gu-geo sa-jeo-nim-ni-da]", bng: "[ই-গ-সুন হান্-গু-গ সা-জ-নিম-নি-দা]", meaning: "এটি একটি কোরিয়ান অভিধান (This is a Korean dictionary)" },
+          { korean: "저는 방글라데시 사람입니다.", chunk: "저는 / 방글라데시 / 사람입니다. ↘", actual: "[저는 방글라데시 사라밈니다]", eng: "[Jeo-neun bang-geul-la-de-si sa-ra-mim-ni-da]", bng: "[জ-নুন বাং-গুল-লা-দে-শি সা-রা-মিম-নি-দা]", meaning: "আমি বাংলাদেশের নাগরিক (I am Bangladeshi)" },
+          { korean: "책을 펴세요. 그리고 따라 읽으세요.", chunk: "책을 / 펴세요. ↘ / 그리고 / 따라 / 읽으세요. ↘", actual: "[채글 펴세요. 그리고 따라 일그세요]", eng: "[Chae-geul pyeo-se-yo. Geu-ri-go tta-ra il-geu-se-yo]", bng: "[ছে-গুল ফিয়ো-সে-য়ো। গু-রি-গো ত্বা-রা ইল-গু-সে-য়ো]", meaning: "বই খুলুন এবং আমার সাথে পড়ুন (Open your book and read after me)" },
+          { korean: "한국어가 아주 재미있습니다.", chunk: "한국어가 / 아주 / 재미있습니다. ↘", actual: "[한구거가 아주 재미있씀니다]", eng: "[Han-gu-geo-ga a-ju jae-mi-it-sseum-ni-da]", bng: "[হান্-গু-গ-গা আ-জু জে-মি-ইত্-সুম-নি-দা]", meaning: "কোরিয়ান ভাষা খুবই মজার (Korean is very fun)" }
+        ]
+      },
+      B: {
+        words: [
+          { word: "나무", actual: "[나무]", eng: "[na-mu]", bng: "[না-মু]", meaning: "গাছ (Tree)" },
+          { word: "커피", actual: "[커피]", eng: "[keo-pi]", bng: "[খ-ফি]", meaning: "কফি (Coffee)" },
+          { word: "사과", actual: "[사과]", eng: "[sa-gwa]", bng: "[সা-গোয়া]", meaning: "আপেল (Apple)" },
+          { word: "의사", actual: "[의사]", eng: "[ui-sa]", bng: "[উই-সা]", meaning: "ডাক্তার (Doctor)" },
+          { word: "옷", actual: "[옫]", eng: "[ot]", bng: "[ওত্]", meaning: "পোশাক (Clothes)" },
+          { word: "부엌", actual: "[부억]", eng: "[bu-eok]", bng: "[বু-অক্]", meaning: "রান্নাঘর (Kitchen)" },
+          { word: "흙", actual: "[흑]", eng: "[heuk]", bng: "[হুক্]", meaning: "মাটি (Soil)" },
+          { word: "삶", actual: "[삼]", eng: "[sam]", bng: "[সাম্]", meaning: "জীবন (Life)" },
+          { word: "없다", actual: "[업따]", eng: "[eop-tta]", bng: "[অপ-ত্তা]", meaning: "নেই (Not exist)" },
+          { word: "물이", actual: "[무리]", eng: "[mu-ri]", bng: "[মু-রি]", meaning: "পানি (Water + Subject)" },
+          { word: "옷을", actual: "[오슬]", eng: "[o-seul]", bng: "[ও-সুল্]", meaning: "পোশাক (Clothes + Object)" },
+          { word: "십만", actual: "[심만]", eng: "[sim-man]", bng: "[শিম-মান্]", meaning: "এক লক্ষ (100,000)" },
+          { word: "할머니", actual: "[할머니]", eng: "[hal-meo-ni]", bng: "[হাল-ম-নি]", meaning: "দাদি/নানি (Grandmother)" },
+          { word: "얼굴", actual: "[얼굴]", eng: "[eol-gul]", bng: "[অল-গুল]", meaning: "মুখমণ্ডল (Face)" },
+          { word: "닭고기", actual: "[닥꼬기]", eng: "[dak-kko-gi]", bng: "[দাক্-ক্কো-গি]", meaning: "মুরগির মাংস (Chicken)" },
+          { word: "연필", actual: "[연필]", eng: "[yeon-pil]", bng: "[ইয়ন-ফিল]", meaning: "পেন্সিল (Pencil)" },
+          { word: "칠판", actual: "[칠판]", eng: "[chil-pan]", bng: "[ছিল-ফান]", meaning: "বোর্ড (Board)" },
+          { word: "안경", actual: "[안경]", eng: "[an-gyeong]", bng: "[আন-গিয়ং]", meaning: "চশমা (Glasses)" },
+          { word: "일곱", actual: "[일곱]", eng: "[il-gop]", bng: "[ইল-গোপ্]", meaning: "সাত (Seven)" },
+          { word: "가족", actual: "[가족]", eng: "[ga-jok]", bng: "[গা-জোক্]", meaning: "পরিবার (Family)" }
+        ],
+        sentences: [
+          { korean: "천천히 다시 한 번 말해 주세요.", chunk: "천천히 / 다시 / 한 번 / 말해 / 주세요. ↘", actual: "[천천히 다시 한 번 말해 주세요]", eng: "[Cheon-cheon-hi da-si han beon mal-hae ju-se-yo]", bng: "[ছন-ছন-হি দা-সি হান বন মাল-হে জু-সে-য়ো]", meaning: "দয়া করে আস্তে আরেকবার বলুন (Please speak slowly one more time)" },
+          { korean: "그것은 제 지우개입니다.", chunk: "그것은 / 제 / 지우개입니다. ↘", actual: "[그거슨 제 지우개임니다]", eng: "[Geu-geo-seun je ji-u-gae-im-ni-da]", bng: "[গু-গ-সুন জে জি-উ-গে-ইম-নি-দা]", meaning: "ওটি আমার রাবার (That is my eraser)" },
+          { korean: "여기는 우리 교실입니다.", chunk: "여기는 / 우리 / 교실입니다. ↘", actual: "[여기는 우리 교시림니다]", eng: "[Yeo-gi-neun u-ri gyo-si-rim-ni-da]", bng: "[ইয়ো-গি-নুন উ-রি গিয়ো-শি-রিম-নি-দা]", meaning: "এটি আমাদের শ্রেণিকক্ষ (Here is our classroom)" },
+          { korean: "오늘 날씨가 아주 좋습니다.", chunk: "오늘 / 날씨가 / 아주 / 좋습니다. ↘", actual: "[오늘 날씨가 아주 조씀니다]", eng: "[O-neul nal-ssi-ga a-ju jo-sseum-ni-da]", bng: "[ও-নুল নাল-স্সি-গা আ-জু জো-সুম-নি-দা]", meaning: "আজকের আবহাওয়া খুব ভালো (Today's weather is very good)" },
+          { korean: "질문이 있어요? 네, 질문이 있어요.", chunk: "질문이 / 있어요? ↗ / 네, / 질문이 / 있어요. ↘", actual: "[질무니 이써요? 네, 질무니 이써요]", eng: "[Jil-mu-ni i-sseo-yo? Ne, jil-mu-ni i-sseo-yo]", bng: "[জিল-মু-নি ই-স্স-য়ো? নে, জিল-মু-নি ই-স্স-য়ো]", meaning: "প্রশ্ন আছে? হ্যাঁ, প্রশ্ন আছে (Any questions? Yes, I have a question)" }
+        ]
+      },
+      C: {
+        words: [
+          { word: "여우", actual: "[여우]", eng: "[yeo-u]", bng: "[ইয়ো-উ]", meaning: "শেয়াল (Fox)" },
+          { word: "피아노", actual: "[피아노]", eng: "[pi-a-no]", bng: "[ফি-আ-নো]", meaning: "পিয়ানো (Piano)" },
+          { word: "뿌리", actual: "[뿌리]", eng: "[ppu-ri]", bng: "[প্পু-রি]", meaning: "শিকড় (Root)" },
+          { word: "수박", actual: "[수박]", eng: "[su-bak]", bng: "[সু-বাক্]", meaning: "তরমুজ (Watermelon)" },
+          { word: "입", actual: "[입]", eng: "[ip]", bng: "[ইপ্]", meaning: "মুখ (Mouth)" },
+          { word: "강", actual: "[강]", eng: "[gang]", bng: "[গাং]", meaning: "নদী (River)" },
+          { word: "앉다", actual: "[안따]", eng: "[an-tta]", bng: "[আন-ত্তা]", meaning: "বসা (To sit)" },
+          { word: "많다", actual: "[만타]", eng: "[man-ta]", bng: "[মান-থা]", meaning: "অনেক (Many)" },
+          { word: "젊다", actual: "[점따]", eng: "[jeom-tta]", bng: "[জম-ত্তা]", meaning: "তরুণ (Young)" },
+          { word: "감사합니다", actual: "[감사함니다]", eng: "[gam-sa-ham-ni-da]", bng: "[খাম-সা-হাম-নি-দা]", meaning: "ধন্যবাদ (Thank you)" },
+          { word: "학년", actual: "[항년]", eng: "[hang-nyeon]", bng: "[হাং-নিয়ন]", meaning: "শ্রেণি (Grade)" },
+          { word: "닫는", actual: "[단는]", eng: "[dan-neun]", bng: "[দান্-নুন]", meaning: "বন্ধ করা (Closing)" },
+          { word: "부모님", actual: "[부모님]", eng: "[bu-mo-nim]", bng: "[বু-মো-নিম]", meaning: "মা-বাবা (Parents)" },
+          { word: "어깨", actual: "[어깨]", eng: "[eo-kkae]", bng: "[অ-ক্কে]", meaning: "কাঁধ (Shoulder)" },
+          { word: "오렌지", actual: "[오렌지]", eng: "[o-ren-ji]", bng: "[ও-রেন-জি]", meaning: "কমলা (Orange)" },
+          { word: "공책", actual: "[공책]", eng: "[gong-chaek]", bng: "[গোং-ছেক্]", meaning: "খাতা (Notebook)" },
+          { word: "우산", actual: "[우산]", eng: "[u-san]", bng: "[উ-সান]", meaning: "ছাতা (Umbrella)" },
+          { word: "열쇠", actual: "[열쐬]", eng: "[yeol-ssoe]", bng: "[ইয়ল-স্সোয়ে]", meaning: "চাবি (Key)" },
+          { word: "아홉", actual: "[아홉]", eng: "[a-hop]", bng: "[আ-হোপ্]", meaning: "নয় (Nine)" },
+          { word: "친구", actual: "[친구]", eng: "[chin-gu]", bng: "[ছিন-গু]", meaning: "বন্ধু (Friend)" }
+        ],
+        sentences: [
+          { korean: "이분은 우리 한국어 선생님입니다.", chunk: "이분은 / 우리 / 한국어 / 선생님입니다. ↘", actual: "[이부는 우리 한구거 선생니밈니다]", eng: "[I-bu-neun u-ri han-gu-geo seon-saeng-ni-mim-ni-da]", bng: "[ই-বু-নুন উ-রি হান্-গু-গ সন-সেং-নি-মিম-নি-দা]", meaning: "ইনি আমাদের কোরিয়ান ভাষার শিক্ষক (This person is our Korean teacher)" },
+          { korean: "저기는 대학교 기숙사입니다.", chunk: "저기는 / 대학교 / 기숙사입니다. ↘", actual: "[저기는 대학교 기숙싸임니다]", eng: "[Jeo-gi-neun dae-hak-gyo gi-suk-ssa-im-ni-da]", bng: "[জ-গি-নুন দে-হাক্-গিয়ো গি-সুক্-স্সা-ইম-নি-দা]", meaning: "ঐটি বিশ্ববিদ্যালয়ের ছাত্রাবাস (Over there is the university dormitory)" },
+          { korean: "수업이 아주 쉽습니다.", chunk: "수업이 / 아주 / 쉽습니다. ↘", actual: "[수어비 아주 쉽씀니다]", eng: "[Su-eo-bi a-ju swip-sseum-ni-da]", bng: "[সু-অ-বি আ-জু সুইপ-সুম-নি-দা]", meaning: "ক্লাসটি খুবই সহজ (The class is very easy)" },
+          { korean: "우리는 좋은 친구입니다.", chunk: "우리는 / 좋은 / 친구입니다. ↘", actual: "[우리는 조은 친구임니다]", eng: "[U-ri-neun jo-eun chin-gu-im-ni-da]", bng: "[উ-রি-নুন জো-উন ছিন-গু-ইম-নি-দা]", meaning: "আমরা ভালো বন্ধু (We are good friends)" },
+          { korean: "수고하셨습니다! 내일 또 만나요!", chunk: "수고하셨습니다! ↘ / 내일 / 또 / 만나요! ↘", actual: "[수고하셔씀니다! 내일 또 만나요!]", eng: "[Su-go-ha-syeot-sseum-ni-da! Nae-il tto man-na-yo!]", bng: "[সু-গো-হা-শিয়ত্-সুম-নি-দা! নে-ইল ত্বো মান্-না-য়ো!]", meaning: "ভালো কাজ করেছেন! আগামীকাল আবার দেখা হবে! (Well done! See you tomorrow!)" }
+        ]
+      }
+    };
+
+    let currentSetKey = "A";
+    let currentWordsList = [...evaluationSets.A.words];
+    let currentSentencesList = [...evaluationSets.A.sentences];
+
+    function switchTestSet(key) {
+      currentSetKey = key;
+      currentWordsList = [...evaluationSets[key].words];
+      currentSentencesList = [...evaluationSets[key].sentences];
+
+      document.querySelectorAll(".set-btn").forEach(btn => {
+        if (btn.dataset.set === key) {
+          btn.className = "set-btn px-3 py-1.5 bg-indigo-600 text-white";
+        } else {
+          btn.className = "set-btn px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-100";
+        }
+      });
+
+      renderExamItems();
+    }
+
+    function shuffleCurrentSet() {
+      currentWordsList = [...currentWordsList].sort(() => Math.random() - 0.5);
+      currentSentencesList = [...currentSentencesList].sort(() => Math.random() - 0.5);
+      renderExamItems();
+    }
+
+    function toggleExamMode() {
+      renderExamItems();
+    }
+
+    function renderExamItems() {
+      const isExamMode = document.getElementById("examModeCheckbox").checked;
+      const wGrid = document.getElementById("examWordsGrid");
+      const sList = document.getElementById("examSentencesList");
+
+      wGrid.innerHTML = "";
+      currentWordsList.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between text-center hover:border-indigo-300 transition";
+        
+        if (isExamMode) {
+          card.innerHTML = `
+            <div class="text-[10px] font-mono text-slate-400 text-left">#${idx + 1}</div>
+            <div class="py-3 text-2xl font-black text-slate-900">${item.word}</div>
+            <div class="text-[10px] text-slate-400 border-t border-slate-100 pt-1">소리 내어 읽으세요</div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-mono text-slate-400">#${idx + 1}</span>
+              <span class="font-bold text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded">${item.actual}</span>
+            </div>
+            <div class="py-1.5 text-2xl font-black text-slate-900">${item.word}</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">${item.eng}</div>
+            <div class="text-[11px] font-bold text-emerald-700 bengali">${item.bng}</div>
+            <div class="mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-600 bengali font-semibold leading-tight">${item.meaning}</div>
+          `;
+        }
+        wGrid.appendChild(card);
+      });
+
+      sList.innerHTML = "";
+      currentSentencesList.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3";
+
+        if (isExamMode) {
+          row.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+              <span class="text-xl sm:text-2xl font-black text-slate-900">${item.korean}</span>
+            </div>
+            <span class="text-xs font-bold text-slate-400">어절 끊어 읽기 & 억양 평가 문항</span>
+          `;
+        } else {
+          row.innerHTML = `
+            <div class="space-y-1">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="text-lg sm:text-xl font-black text-slate-900">${item.korean}</span>
+                <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded border border-teal-200">${item.chunk}</span>
+              </div>
+              <div class="pl-8 flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-rose-600">실제 발음: ${item.actual}</span>
+                <span class="text-slate-300">|</span>
+                <span class="font-mono font-bold text-indigo-600">${item.eng}</span>
+                <span class="text-slate-300">|</span>
+                <span class="bengali font-bold text-emerald-700">${item.bng}</span>
+              </div>
+            </div>
+            <div class="pl-8 md:pl-0 text-xs font-bold text-slate-700 bengali md:text-right">
+              ${item.meaning}
+            </div>
+          `;
+        }
+        sList.appendChild(row);
+      });
+    }
+
+    // ==========================================
+    // 2. 1:1 구두 낭독 스톱워치 & 실시간 강사 채점 로직
+    // ==========================================
+    let timerInterval = null;
+    let startTime = 0;
+    let elapsedTime = 0;
+
+    function formatTime(ms) {
+      const totalSeconds = Math.floor(ms / 1000);
+      const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+      const seconds = String(totalSeconds % 60).padStart(2, "0");
+      const tenths = Math.floor((ms % 1000) / 100);
+      return `${minutes}:${seconds}.${tenths}`;
+    }
+
+    function startTimer() {
+      if (timerInterval) return;
+      startTime = Date.now() - elapsedTime;
+      timerInterval = setInterval(() => {
+        elapsedTime = Date.now() - startTime;
+        document.getElementById("timerDisplay").textContent = formatTime(elapsedTime);
+      }, 100);
+    }
+
+    function pauseTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      elapsedTime = 0;
+      document.getElementById("timerDisplay").textContent = "00:00.0";
+    }
+
+    function calculateEvalScore() {
+      const s1 = parseInt(document.getElementById("rubric1").value, 10);
+      const s2 = parseInt(document.getElementById("rubric2").value, 10);
+      const s3 = parseInt(document.getElementById("rubric3").value, 10);
+      const s4 = parseInt(document.getElementById("rubric4").value, 10);
+
+      document.getElementById("scoreVal1").textContent = `${s1} / 25점`;
+      document.getElementById("scoreVal2").textContent = `${s2} / 25점`;
+      document.getElementById("scoreVal3").textContent = `${s3} / 25점`;
+      document.getElementById("scoreVal4").textContent = `${s4} / 25점`;
+
+      const total = s1 + s2 + s3 + s4;
+      document.getElementById("totalEvalScore").textContent = `${total}점`;
+
+      const gradeBadge = document.getElementById("totalEvalGrade");
+      const commentEl = document.getElementById("evalComment");
+
+      if (total >= 85) {
+        gradeBadge.textContent = "PASS (우수)";
+        gradeBadge.className = "px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-black";
+        commentEl.textContent = "한글 100% 마스터 완료! 세종한국어 1권 진입에 완벽히 준비되었습니다.";
+      } else if (total >= 70) {
+        gradeBadge.textContent = "PASS (통과)";
+        gradeBadge.className = "px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-black";
+        commentEl.textContent = "기초 읽기 통과! 연음 및 받침 발음을 조금 더 연습하면 더욱 유창해집니다.";
+      } else {
+        gradeBadge.textContent = "보충 복습 권장";
+        gradeBadge.className = "px-2.5 py-1 rounded-lg bg-amber-600 text-white text-xs font-black";
+        commentEl.textContent = "받침(3·4과)과 음운 규칙(5과) 핵심 단어를 한 번 더 소리 내어 복습해 주세요.";
+      }
+    }
+
+    function resetEvaluator() {
+      resetTimer();
+      document.getElementById("evalStudentName").value = "";
+      document.getElementById("rubric1").value = 25;
+      document.getElementById("rubric2").value = 25;
+      document.getElementById("rubric3").value = 25;
+      document.getElementById("rubric4").value = 25;
+      calculateEvalScore();
+    }
+
+    // ==========================================
+    // 3. 수료 기념 쓰기 캔버스 로직
+    // ==========================================
+    let canvas, ctx;
+    let isDrawing = false;
+    const graduationSentences = [
+      { sentence: "만나서 반갑습니다.", meaning: "দেখা হয়ে ভালো লাগলো (Nice to meet you)" },
+      { sentence: "저는 학생입니다.", meaning: "আমি ছাত্র/ছাত্রী (I am a student)" },
+      { sentence: "한국어가 재미있습니다.", meaning: "কোরিয়ান ভাষা মজার (Korean is fun)" },
+      { sentence: "선생님, 감사합니다.", meaning: "শিক্ষক, ধন্যবাদ (Teacher, thank you)" },
+      { sentence: "세종한국어를 배웁니다.", meaning: "সেজং কোরিয়ান শিখছি (Learning Sejong Korean)" }
+    ];
+    let currentWritingSentence = "만나서 반갑습니다.";
+
+    function initWritingUI() {
+      const pBox = document.getElementById("writingSentencePicker");
+      pBox.innerHTML = "";
+
+      graduationSentences.forEach(s => {
+        const btn = document.createElement("button");
+        btn.className = `px-2.5 py-1 rounded-lg font-bold text-xs border transition ${currentWritingSentence === s.sentence ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}`;
+        btn.textContent = s.sentence;
+        btn.onclick = () => {
+          currentWritingSentence = s.sentence;
+          document.getElementById("writingTargetSentence").textContent = s.sentence;
+          document.getElementById("writingMeaningLabel").textContent = s.meaning;
+          initWritingUI();
+          applyWritingSentence();
+        };
+        pBox.appendChild(btn);
+      });
+    }
+
+    function applyWritingSentence() {
+      const guide = document.getElementById("canvasGuideText");
+      if (guide) guide.textContent = currentWritingSentence;
+      clearCanvas();
+    }
+
+    function initCanvas() {
+      canvas = document.getElementById("paintCanvas");
+      if (!canvas) return;
+      ctx = canvas.getContext("2d");
+
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * 2;
+      canvas.height = rect.height * 2;
+      ctx.scale(2, 2);
+
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 7;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      canvas.addEventListener("mousedown", (e) => {
+        isDrawing = true;
+        const r = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+      });
+      canvas.addEventListener("mousemove", (e) => {
+        if (!isDrawing) return;
+        const r = canvas.getBoundingClientRect();
+        ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+        ctx.stroke();
+      });
+      canvas.addEventListener("mouseup", () => isDrawing = false);
+      canvas.addEventListener("mouseleave", () => isDrawing = false);
+
+      canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        isDrawing = true;
+        ctx.beginPath();
+        ctx.moveTo(touch.clientX - r.left, touch.clientY - r.top);
+      });
+      canvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        if (!isDrawing) return;
+        const touch = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        ctx.lineTo(touch.clientX - r.left, touch.clientY - r.top);
+        ctx.stroke();
+      });
+      canvas.addEventListener("touchend", () => isDrawing = false);
+
+      initWritingUI();
+      applyWritingSentence();
+    }
+
+    function clearCanvas() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // ==========================================
+    // 4. 최종 종합 복습 퀴즈 로직 (발음기호 완전 배제)
+    // ==========================================
+    const finalQuizPool = [
+      { item: "할아버지", correct: "দাদা / নানা (Grandfather)", wrong: ["দাদি / নানি (Grandmother)", "শিক্ষক (Teacher)", "বন্ধু (Friend)"] },
+      { item: "닭고기", correct: "মুরগির মাংস (Chicken meat)", wrong: ["মাছ (Fish)", "তরমুজ (Watermelon)", "ডিম (Egg)"] },
+      { item: "지우개", correct: "রাবার (Eraser)", wrong: ["পেন্সিল (Pencil)", "কম্পিউটার (Computer)", "ছাতা (Umbrella)"] },
+      { item: "여덟", correct: "সংখ্যা ৮ (Eight)", wrong: ["সংখ্যা ৫ (Five)", "সংখ্যা ৭ (Seven)", "সংখ্যা ৯ (Nine)"] },
+      { item: "책을 펴세요.", correct: "বই খুলুন (Please open your book)", wrong: ["বই বন্ধ করুন (Close your book)", "খাতায় লিখুন (Write in notebook)", "একটু অপেক্ষা করুন (Please wait)"] },
+      { item: "죄송합니다.", correct: "দুঃখিত / ক্ষমা করবেন (I am sorry)", wrong: ["ধন্যবাদ (Thank you)", "স্বাগতম (You're welcome)", "নমস্কার (Hello)"] },
+      { item: "한국어가 재미있습니다.", correct: "কোরিয়ান ভাষা মজার (Korean is fun)", wrong: ["ক্লাসটি সহজ (The class is easy)", "আজ আবহাওয়া ভালো (Weather is good)", "বাংলাদেশ গরম (Bangladesh is hot)"] },
+      { item: "이것은 무엇입니까?", correct: "এটি কী? (What is this?)", wrong: ["আপনার নাম কী? (What is your name?)", "প্রশ্ন আছে কি? (Any questions?)", "বুঝেছেন? (Do you understand?)"] },
+      { item: "손가락", correct: "হাতের আঙুল (Finger)", wrong: ["মুখমণ্ডল (Face)", "কাঁধ (Shoulder)", "পায়ের পাতা (Foot)"] },
+      { item: "여기는 교실입니다.", correct: "এটি শ্রেণিকক্ষ (Here is the classroom)", wrong: ["ওটি লাইব্রেরি (There is library)", "ঐটি ছাত্রাবাস (Over there is dormitory)", "আমরা ভালো বন্ধু (We are good friends)"] }
+    ];
+
+    let currentWordQuizIdx = 0;
+    let wordScore = 0;
+
+    let currentMeaningQuizIdx = 0;
+    let meaningScore = 0;
+
+    function loadWordQuiz() {
+      const q = finalQuizPool[currentWordQuizIdx % finalQuizPool.length];
+      document.getElementById("wordQuizCounter").textContent = `문제 ${(currentWordQuizIdx % finalQuizPool.length) + 1} / ${finalQuizPool.length}`;
+      document.getElementById("quizWordDisplay").textContent = q.item;
+
+      const feedback = document.getElementById("quizFeedback");
+      feedback.className = "hidden p-3 rounded-xl text-xs font-bold text-center";
+      feedback.textContent = "";
+
+      const optionsBox = document.getElementById("quizWordOptions");
+      optionsBox.innerHTML = "";
+
+      const allChoices = [q.correct, ...q.wrong].sort(() => Math.random() - 0.5);
+
+      allChoices.forEach(choice => {
+        const btn = document.createElement("button");
+        btn.className = "p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-amber-50 text-slate-800 text-xs font-semibold text-left transition bengali";
+        btn.textContent = choice;
+        btn.onclick = () => checkWordAnswer(choice, q.correct, btn);
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function checkWordAnswer(selected, correct, clickedBtn) {
+      const feedback = document.getElementById("quizFeedback");
+      feedback.classList.remove("hidden");
+
+      const allBtns = document.getElementById("quizWordOptions").querySelectorAll("button");
+      allBtns.forEach(b => b.disabled = true);
+
+      if (selected === correct) {
+        clickedBtn.classList.remove("bg-white", "hover:bg-amber-50", "border-slate-200");
+        clickedBtn.classList.add("bg-amber-600", "text-white", "border-amber-600");
+        feedback.className = "p-2.5 rounded-xl text-xs font-bold text-center bg-amber-50 text-amber-900 border border-amber-200";
+        feedback.innerHTML = "정답입니다! 1단계 마스터 실력입니다! (সঠিক উত্তর!)";
+        wordScore += 10;
+        document.getElementById("quizScoreText").textContent = `점수: ${wordScore}점`;
+      } else {
+        clickedBtn.classList.remove("bg-white", "hover:bg-amber-50", "border-slate-200");
+        clickedBtn.classList.add("bg-slate-700", "text-white", "border-slate-700");
+        feedback.className = "p-2.5 rounded-xl text-xs font-bold text-center bg-slate-100 text-slate-800 border border-slate-300";
+        feedback.innerHTML = `아쉽습니다! 정답은 '<strong>${correct}</strong>' 입니다.`;
+      }
+    }
+
+    function nextWordQuiz() {
+      currentWordQuizIdx++;
+      loadWordQuiz();
+    }
+
+    function loadMeaningQuiz() {
+      const q = finalQuizPool[currentMeaningQuizIdx % finalQuizPool.length];
+      document.getElementById("meaningQuizCounter").textContent = `문제 ${(currentMeaningQuizIdx % finalQuizPool.length) + 1} / ${finalQuizPool.length}`;
+      document.getElementById("quizMeaningDisplay").textContent = q.correct;
+
+      const feedback = document.getElementById("quizMeaningFeedback");
+      feedback.className = "hidden p-3 rounded-xl text-xs font-bold text-center";
+      feedback.textContent = "";
+
+      const optionsBox = document.getElementById("quizMeaningOptions");
+      optionsBox.innerHTML = "";
+
+      const otherItems = finalQuizPool.filter(el => el.item !== q.item).map(el => el.item);
+      const wrongChoices = otherItems.sort(() => Math.random() - 0.5).slice(0, 3);
+      const choices = [q.item, ...wrongChoices].sort(() => Math.random() - 0.5);
+
+      choices.forEach(s => {
+        const btn = document.createElement("button");
+        btn.className = "p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-800 text-sm font-black text-left transition";
+        btn.textContent = s;
+        btn.onclick = () => checkMeaningAnswer(s, q.item, btn);
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function checkMeaningAnswer(selected, correct, clickedBtn) {
+      const feedback = document.getElementById("quizMeaningFeedback");
+      feedback.classList.remove("hidden");
+
+      const allBtns = document.getElementById("quizMeaningOptions").querySelectorAll("button");
+      allBtns.forEach(b => b.disabled = true);
+
+      if (selected === correct) {
+        clickedBtn.classList.remove("bg-white", "hover:bg-emerald-50", "border-slate-200");
+        clickedBtn.classList.add("bg-emerald-600", "text-white", "border-emerald-600");
+        feedback.className = "p-2.5 rounded-xl text-xs font-bold text-center bg-emerald-50 text-emerald-800 border border-emerald-200";
+        feedback.innerHTML = "정답입니다! 완벽해요! (সঠিক উত্তর!)";
+        meaningScore += 10;
+        document.getElementById("meaningScoreText").textContent = `점수: ${meaningScore}점`;
+      } else {
+        clickedBtn.classList.remove("bg-white", "hover:bg-emerald-50", "border-slate-200");
+        clickedBtn.classList.add("bg-slate-700", "text-white", "border-slate-700");
+        feedback.className = "p-2.5 rounded-xl text-xs font-bold text-center bg-slate-100 text-slate-800 border border-slate-300";
+        feedback.innerHTML = `틀렸습니다! 정답은 '<strong>${correct}</strong>' 입니다.`;
+      }
+    }
+
+    function nextMeaningQuiz() {
+      currentMeaningQuizIdx++;
+      loadMeaningQuiz();
+    }
+
+    // ==========================================
+    // 5. 수업 진행 정보 실시간 업데이트 & 파일 다운로드
+    // ==========================================
+    function updateLessonInfo() {
+      const dateVal = document.getElementById("lessonDateInput").value;
+      const selectInst = document.getElementById("instructorSelect").value;
+      const customInstInput = document.getElementById("customInstructorInput");
+      const durationVal = document.getElementById("lessonDurationInput").value;
+
+      let instructorName = selectInst;
+      if (selectInst === "직접입력") {
+        customInstInput.classList.remove("hidden");
+        instructorName = customInstInput.value.trim() || "강사 미지정";
+      } else {
+        customInstInput.classList.add("hidden");
+      }
+
+      document.getElementById("displayDate").textContent = dateVal || "일자 미지정";
+      document.getElementById("displayInstructor").textContent = `담당: ${instructorName} (${durationVal || '3시간'})`;
+    }
+
+    function downloadHTMLFile() {
+      const dateInput = document.getElementById("lessonDateInput");
+      if (dateInput) dateInput.setAttribute("value", dateInput.value);
+
+      const durationInput = document.getElementById("lessonDurationInput");
+      if (durationInput) durationInput.setAttribute("value", durationInput.value);
+
+      const customInput = document.getElementById("customInstructorInput");
+      if (customInput) customInput.setAttribute("value", customInput.value);
+
+      const fullHTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([fullHTML], { type: "text/html;charset=utf-8" });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "KNU_방글라데시_제10과_1단계완결_읽기평가교재.html";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(downloadUrl);
+    }
+
+    window.onload = function() {
+      renderExamItems();
+      calculateEvalScore();
+      initCanvas();
+      loadWordQuiz();
+      loadMeaningQuiz();
+      updateLessonInfo();
+    };
+  </script>
+
+</body></html>
