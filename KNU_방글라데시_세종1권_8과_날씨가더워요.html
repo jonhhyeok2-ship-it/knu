@@ -1,0 +1,2695 @@
+<!DOCTYPE html>
+<html lang="ko"><head><script data-bard-client-injected="true">
+  document.addEventListener('input', (event) => {
+    if (event.target && (event.target.isContentEditable || event.target.hasAttribute('contenteditable'))) {
+      const clonedDoc = document.cloneNode(true);
+      const injectedScripts = clonedDoc.querySelectorAll('[data-bard-client-injected="true"]');
+      injectedScripts.forEach(el => el.remove());
+      window.parent.postMessage({
+        type: 'inlineEdit',
+        html: '<!DOCTYPE html>\n' + clonedDoc.documentElement.outerHTML
+      }, '*');
+    }
+  });
+</script><script data-bard-client-injected="true">(function(){'use strict';window.addEventListener("message",a=>{a.data&&a.data.type==="SUPPLEMENTAL_DATA_UPDATE"&&window.dispatchEvent(new CustomEvent("supplementaldataupdate",{detail:a.data.data}))});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const SCROLL_KEYS = new Set([
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+    ' ', 'Spacebar', 'PageUp', 'PageDown', 'Home', 'End',
+  ]);
+  const HORIZONTAL_KEYS = new Set(['ArrowLeft', 'ArrowRight']);
+
+  function isTextEntryTarget(target) {
+    if (!target) return false;
+    const tagName = target.tagName;
+    return tagName === 'INPUT' || tagName === 'TEXTAREA' ||
+        tagName === 'SELECT' || target.isContentEditable === true;
+  }
+
+  // An element absorbs the key only if it both overflows on the axis being
+  // scrolled and is configured to scroll on that axis. The cheap dimension
+  // test runs first because getComputedStyle forces a style recalc, and this
+  // runs on every keypress. Each axis is read from its own longhand: the
+  // 'overflow' shorthand serializes as two values when the axes differ, which
+  // is the common 'overflow-x: hidden; overflow-y: auto' pane.
+  function canScroll(node, horizontal) {
+    const overflows = horizontal ? node.scrollWidth > node.clientWidth
+                                 : node.scrollHeight > node.clientHeight;
+    if (!overflows) return false;
+    const style = window.getComputedStyle(node);
+    const overflow = horizontal ? style.overflowX : style.overflowY;
+    return overflow === 'auto' || overflow === 'scroll';
+  }
+
+  // Walks up from the event target so nested scrollers keep their behavior.
+  // <body> is included because pages that pin the root height make it the
+  // scroll container.
+  function hasScrollableAncestor(target, horizontal) {
+    let node = target;
+    while (node && node !== document.documentElement) {
+      if (canScroll(node, horizontal)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function rootCanScroll(horizontal) {
+    const scroller = document.scrollingElement || document.documentElement;
+    if (!scroller) return false;
+    // Tolerate a pixel of rounding so subpixel layouts do not look scrollable.
+    return horizontal ? scroller.scrollWidth > window.innerWidth + 1
+                      : scroller.scrollHeight > window.innerHeight + 1;
+  }
+
+  window.addEventListener('keydown', function(event) {
+    if (!SCROLL_KEYS.has(event.key)) return;
+    if (event.defaultPrevented) return;
+    // Alt and Meta turn arrows into browser history navigation, and Ctrl is
+    // reserved for shortcuts, so none of them are scroll intent.
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+
+    const target = event.target;
+    if (isTextEntryTarget(target)) return;
+
+    // Anything that can still absorb the scroll gets to keep it.
+    const horizontal = HORIZONTAL_KEYS.has(event.key);
+    if (rootCanScroll(horizontal)) return;
+    if (hasScrollableAncestor(target, horizontal)) return;
+
+    event.preventDefault();
+  }, {capture: true, passive: false});
+})();</script><script data-bard-client-injected="true">
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script ws-interception-config="{&quot;parentOrigin&quot;:&quot;https://gemini.google.com&quot;,&quot;proxiedDomains&quot;:[]}" data-bard-client-injected="true">(function(){'use strict';var u=typeof Object.defineProperties=="function"?Object.defineProperty:function(b,d,e){if(b==Array.prototype||b==Object.prototype)return b;b[d]=e.value;return b};function v(b){b=["object"==typeof globalThis&&globalThis,b,"object"==typeof window&&window,"object"==typeof self&&self,"object"==typeof global&&global];for(var d=0;d<b.length;++d){var e=b[d];if(e&&e.Math==Math)return e}throw Error("Cannot find global object");}var w=v(this);
+function y(b,d){if(d)a:{var e=w;b=b.split(".");for(var h=0;h<b.length-1;h++){var k=b[h];if(!(k in e))break a;e=e[k]}b=b[b.length-1];h=e[b];d=d(h);d!=h&&d!=null&&u(e,b,{configurable:!0,writable:!0,value:d})}}function z(b){function d(h){return b.next(h)}function e(h){return b.throw(h)}return new Promise(function(h,k){function m(n){n.done?h(n.value):Promise.resolve(n.value).then(d,e).then(m,k)}m(b.next())})}y("globalThis",function(b){return b||w});/*
+
+ Copyright The Closure Library Authors.
+ SPDX-License-Identifier: Apache-2.0
+*/
+function A(b,d){function e(){}e.prototype=d.prototype;b.i=d.prototype;b.prototype=new e;b.prototype.constructor=b;b.h=function(h,k,m){for(var n=Array(arguments.length-2),p=2;p<arguments.length;p++)n[p-2]=arguments[p];return d.prototype[k].apply(h,n)}};function B(b,d,e="*"){function h(a){if(typeof a==="string")return F.encode(a).buffer;if(a instanceof ArrayBuffer)return a.slice(0);if(ArrayBuffer.isView(a))return a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);throw Error("Invalid data type");}function k(a){a=h(a);var f={type:"send",data:new Uint8Array(a)},g;(g=r)==null||g.postMessage(f,[a])}function m(){if(!r)throw Error("Data port not captured yet.");r.onmessage=a=>{if(a.data.type==="message"){a=new MessageEvent("message",{data:G.decode(a.data.data)});
+let f;(f=c.onmessage)==null||f.call(c,a);c.dispatchEvent(a)}}}function n(){if(!t)throw Error("Control port not captured yet.");t.onmessage=a=>{switch(a.data.type){case "open":l=1;var f=new Event("open"),g;(g=c.onopen)==null||g.call(c,f);c.dispatchEvent(f);q.forEach(H=>{k(H)});q=[];break;case "close":g=a.data;l=3;g=new CloseEvent("close",{code:g.code,reason:g.reason,wasClean:g.wasClean});(f=c.onclose)==null||f.call(c,g);c.dispatchEvent(g);break;case "error":l=3;f=new Event("error");let x;(x=c.onerror)==
+null||x.call(c,f);c.dispatchEvent(f)}}}function p(a){return z(function*(){var f=new MessageChannel;t=f.port1;var g=new MessageChannel;r=g.port1;n();m();window.parent.postMessage({type:"websocket_open",portOrdering:["control","data"],url:b,protocols:a||[],connectionId:I},e,[f.port2,g.port2])}())}var c=Reflect.construct(EventTarget,[],new.target);c.CONNECTING=0;c.OPEN=1;c.CLOSING=2;c.CLOSED=3;c.url=b;c.binaryType="arraybuffer";c.protocol="";c.extensions="";var l=0,t=null,r=null,q=[],F=new TextEncoder,
+G=new TextDecoder;c.onopen=null;c.onmessage=null;c.onclose=null;c.onerror=null;Object.defineProperty(c,"readyState",{get:()=>l,enumerable:!0,configurable:!0});Object.defineProperty(c,"bufferedAmount",{get:()=>{var a=0;q.forEach(f=>{a+=typeof f==="string"?f.length:f.byteLength});return a},enumerable:!0,configurable:!0});var I=function(){var a;return((a=globalThis.crypto)==null?0:a.randomUUID)?globalThis.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,f=>{var g=Math.random()*
+16|0;return(f==="x"?g:g&3|8).toString(16)})}();c.send=a=>{if(l===1)a instanceof Blob?a.arrayBuffer().then(f=>{k(f)}):k(a);else if(l===0)if(typeof a==="string")q.push(a);else if(a instanceof ArrayBuffer||ArrayBuffer.isView(a))q.push(h(a));else throw Error("Sending Blob is not supported before the connection is open.");else console.debug("WebSocket send called in CLOSING or CLOSED state; ignored.")};c.close=(a=1E3,f="")=>{if(l!==2&&l!==3){l=2;a={type:"close",code:a,reason:f,wasClean:a===1E3};var g;
+(g=t)==null||g.postMessage(a)}};Promise.resolve().then(()=>p(d));return c}A(B,EventTarget);var C=document.currentScript,D=C==null?void 0:C.getAttribute("ws-interception-config");if(!D)throw Error("WebSocket Interceptor: Missing ws-interception-config attribute in the script tag.");var E=JSON.parse(D);if(!E.parentOrigin||typeof E.parentOrigin!=="string")throw Error("WebSocket Interceptor: Invalid parentOrigin in ws-interception-config");
+(function(b){var d=Object.getOwnPropertyDescriptor(window,"WebSocket");if(!d||d.writable||d.configurable)d=Object.assign(function(e,h){try{let k=(new URL(e)).hostname;if(b.proxiedDomains.some(m=>k===m||k.endsWith(`.${m}`)))return new B(e,h,b.parentOrigin)}catch(k){throw window.parent.postMessage({type:"websocket_blocked",url:e,reason:"blocked_invalid_url"},b.parentOrigin),new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");}window.parent.postMessage({type:"websocket_blocked",
+url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMException(`WebSocket connection to '${e}' is not allowed in Canvas.`,"SecurityError");},{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3}),Object.defineProperty(window,"WebSocket",{value:d,writable:!1,configurable:!1})})({proxiedDomains:E.proxiedDomains||[],parentOrigin:E.parentOrigin});}).call(this);
+</script><script data-bard-client-injected="true">((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageTransformModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+  modelInformation.deprecatedImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predict',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':predictLongRunning',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedGenerateImageModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+  modelInformation.deprecatedImageTransformModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-3.5-flash-lite","imageModelName":"imagen-4.0-generate-001","imageEditModelName":"gemini-3.1-flash-image","imageTransformModelName":"gemini-3-pro-image","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash","gemini-2.5-flash-preview-04-17","gemini-2.5-flash-preview-05-20","gemini-2.5-flash-preview-09-2025","gemini-3-flash-preview","gemini-3.8-flash"],"deprecatedImageModelNames":["imagen-3.0-generate-001","imagen-3.0-generate-002"],"deprecatedGenerateImageModelNames":["gemini-2.5-flash-image-preview","gemini-2.5-flash-image","gemini-3.1-flash-image-preview"],"deprecatedImageTransformModelNames":["gemini-3-pro-image-preview-11-2025"]})</script><script data-bard-client-injected="true">(function() {
+  const OVERLAY_SELECTOR =
+    'dialog[open], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="combobox"]';
+
+  function isVisibleOverlay(element) {
+    if (element.closest('[hidden], [aria-hidden="true"], [inert]')) {
+      return false;
+    }
+    if (window.getComputedStyle(element).visibility === 'hidden') {
+      return false;
+    }
+    for (let cur = element; cur; cur = cur.parentElement) {
+      if (window.getComputedStyle(cur).display === 'none') {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function hasOpenOverlay() {
+    const candidates = document.querySelectorAll(OVERLAY_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+      if (isVisibleOverlay(candidates[i])) {
+        return true;
+      }
+    }
+    try {
+      if (document.querySelector('[popover]:popover-open')) {
+        return true;
+      }
+    } catch (e) {
+      // Ignore engines that do not support :popover-open.
+    }
+    return false;
+  }
+
+  function isNonEmptySearchInput(target) {
+    return (
+      Boolean(target) &&
+      target.tagName === 'INPUT' &&
+      typeof target.type === 'string' &&
+      target.type.toLowerCase() === 'search' &&
+      typeof target.value === 'string' &&
+      target.value.length > 0
+    );
+  }
+
+  function shouldIgnoreEscape(event) {
+    return (
+      event.key !== 'Escape' ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.isComposing ||
+      event.repeat ||
+      event.keyCode === 229 ||
+      isNonEmptySearchInput(event.target)
+    );
+  }
+
+  let shouldIgnoreCaptureState = false;
+
+  window.addEventListener(
+    'keydown',
+    function(event) {
+      if (event.key === 'Escape') {
+        shouldIgnoreCaptureState =
+          hasOpenOverlay() || isNonEmptySearchInput(event.target);
+      }
+    },
+    {capture: true},
+  );
+
+  window.addEventListener('keydown', function(event) {
+    if (
+      shouldIgnoreEscape(event) ||
+      event.defaultPrevented ||
+      shouldIgnoreCaptureState
+    ) {
+      return;
+    }
+    const wasBlockedOnCapture = shouldIgnoreCaptureState;
+    queueMicrotask(function() {
+      if (event.defaultPrevented || wasBlockedOnCapture) {
+        return;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({'type': 'escapeKey'}, '*');
+      }
+    });
+  });
+})();</script><script data-bard-client-injected="true">(function() {
+  function normalizeSlug(str) {
+    try {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^p{L}p{N}s_-]/gu, '')
+        .replace(/s+/g, '-');
+    } catch (e) {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9s_-]/g, '')
+        .replace(/s+/g, '-');
+    }
+  }
+
+  function findTargetElement(hash) {
+    if (!hash || hash === '#') {
+      return null;
+    }
+    const rawId = hash.startsWith('#') ? hash.slice(1) : hash;
+    let decodedId = rawId;
+    try {
+      decodedId = decodeURIComponent(rawId);
+    } catch (e) {
+      // Ignore URI malformed errors.
+    }
+
+    // 1. Direct ID match (raw and decoded).
+    let target = document.getElementById(rawId) || document.getElementById(decodedId);
+    if (target) {
+      return target;
+    }
+
+    // 2. Name attribute match (<a name="...">).
+    try {
+      if (typeof CSS !== 'undefined' && CSS.escape) {
+        target =
+          document.querySelector('[name="' + CSS.escape(rawId) + '"]') ||
+          document.querySelector('[name="' + CSS.escape(decodedId) + '"]');
+      } else {
+        const namedElements = document.getElementsByName(rawId);
+        if (namedElements && namedElements.length > 0) {
+          return namedElements[0];
+        }
+      }
+    } catch (e) {
+      // Ignore querySelector syntax errors.
+    }
+    if (target) {
+      return target;
+    }
+
+    // 3. Match heading text by slug (for Markdown TOCs where headings lack explicit IDs).
+    const targetSlug = normalizeSlug(decodedId);
+    if (targetSlug) {
+      for (const heading of document.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (normalizeSlug(heading.textContent || '') === targetSlug) {
+          return heading;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  document.addEventListener('click', function(event) {
+    const target = event.target;
+    const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+    if (!anchor) {
+      return;
+    }
+
+    const href = anchor.getAttribute('href');
+    if (
+      !href ||
+      href.trim().toLowerCase().startsWith('javascript:') ||
+      anchor.hasAttribute('download')
+    ) {
+      return;
+    }
+
+    // Check if the link is an in-page hash / anchor link.
+    if (href.startsWith('#')) {
+      event.preventDefault();
+      const targetElement = findTargetElement(href);
+      if (targetElement) {
+        targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+      return;
+    }
+
+    // Check if the URL has the same origin/pathname but with a hash.
+    try {
+      const url = new URL(anchor.href, window.location.href);
+      if (
+        url.hash &&
+        url.origin === window.location.origin &&
+        url.pathname === window.location.pathname
+      ) {
+        event.preventDefault();
+        const targetElement = findTargetElement(url.hash);
+        if (targetElement) {
+          targetElement.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+        return;
+      }
+    } catch (e) {
+      // Fall through if URL parsing fails.
+    }
+
+    // For all external or full navigation links, prevent iframe-level navigation
+    // (which breaks in AGSA WebView or sandboxed iframes) and ensure they open
+    // safely in a new tab/window.
+    if (anchor.target !== '_blank') {
+      event.preventDefault();
+      window.open(anchor.href, '_blank', 'noopener,noreferrer');
+    }
+  }, {capture: true});
+})();</script><script data-bard-client-injected="true">(function(){'use strict';function a(){window.parent.postMessage({type:"interaction"},"*")}window.addEventListener("click",a,{capture:!0,passive:!0});window.addEventListener("touchstart",a,{capture:!0,passive:!0});window.addEventListener("keydown",a,{capture:!0,passive:!0});}).call(this);
+</script><script data-bard-client-injected="true">(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KNU Foundation Program - 세종한국어 1권 제8과: 날씨가 더워요</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=Noto+Sans+Bengali:wght@400;600;700&amp;family=Noto+Sans+KR:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Noto Sans Bengali', 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .bengali {
+      font-family: 'Noto Sans Bengali', sans-serif;
+    }
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 10mm;
+      }
+      body {
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 10.5px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page-break-avoid {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.-bottom-8{bottom:-2rem}.-right-6{right:-1.5rem}.z-10{z-index:10}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:0.25rem}.mr-1{margin-right:0.25rem}.mr-1\.5{margin-right:0.375rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-2\.5{height:0.625rem}.h-40{height:10rem}.h-full{height:100%}.h-4{height:1rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.min-h-screen{min-height:100vh}.w-1\/3{width:33.333333%}.w-full{width:100%}.w-4{width:1rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.min-w-\[240px\]{min-width:240px}.max-w-2xl{max-width:42rem}.max-w-7xl{max-width:80rem}.max-w-\[180px\]{max-width:180px}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.cursor-crosshair{cursor:crosshair}.cursor-pointer{cursor:pointer}.touch-none{touch-action:none}.select-none{-webkit-user-select:none;user-select:none}.list-inside{list-style-position:inside}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.gap-3\.5{gap:0.875rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-x-3 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(0.75rem * var(--tw-space-x-reverse));margin-left:calc(0.75rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-0\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.125rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.125rem * var(--tw-space-y-reverse))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.75rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.space-y-5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem * var(--tw-space-y-reverse))}.space-y-8 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(2rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(2rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-b-2{border-bottom-width:2px}.border-l-4{border-left-width:4px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138 / var(--tw-border-opacity, 1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-200\/70{border-color:rgb(167 243 208 / 0.7)}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105 / var(--tw-border-opacity, 1))}.border-orange-200{--tw-border-opacity:1;border-color:rgb(254 215 170 / var(--tw-border-opacity, 1))}.border-pink-200{--tw-border-opacity:1;border-color:rgb(251 207 232 / var(--tw-border-opacity, 1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211 / var(--tw-border-opacity, 1))}.border-rose-600{--tw-border-opacity:1;border-color:rgb(225 29 72 / var(--tw-border-opacity, 1))}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.border-sky-500{--tw-border-opacity:1;border-color:rgb(14 165 233 / var(--tw-border-opacity, 1))}.border-sky-500\/30{border-color:rgb(14 165 233 / 0.3)}.border-sky-600{--tw-border-opacity:1;border-color:rgb(2 132 199 / var(--tw-border-opacity, 1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249 / var(--tw-border-opacity, 1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-slate-500{--tw-border-opacity:1;border-color:rgb(100 116 139 / var(--tw-border-opacity, 1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85 / var(--tw-border-opacity, 1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59 / var(--tw-border-opacity, 1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228 / var(--tw-border-opacity, 1))}.border-teal-300{--tw-border-opacity:1;border-color:rgb(94 234 212 / var(--tw-border-opacity, 1))}.border-teal-600{--tw-border-opacity:1;border-color:rgb(13 148 136 / var(--tw-border-opacity, 1))}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/25{border-color:rgb(255 255 255 / 0.25)}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-black\/10{border-color:rgb(0 0 0 / 0.1)}.border-teal-100{--tw-border-opacity:1;border-color:rgb(204 251 241 / var(--tw-border-opacity, 1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199 / var(--tw-bg-opacity, 1))}.bg-amber-50\/70{background-color:rgb(255 251 235 / 0.7)}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.bg-emerald-50\/70{background-color:rgb(236 253 245 / 0.7)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105 / var(--tw-bg-opacity, 1))}.bg-orange-50\/70{background-color:rgb(255 247 237 / 0.7)}.bg-pink-50{--tw-bg-opacity:1;background-color:rgb(253 242 248 / var(--tw-bg-opacity, 1))}.bg-pink-50\/70{background-color:rgb(253 242 248 / 0.7)}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.bg-rose-50\/60{background-color:rgb(255 241 242 / 0.6)}.bg-rose-50\/70{background-color:rgb(255 241 242 / 0.7)}.bg-rose-50\/80{background-color:rgb(255 241 242 / 0.8)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72 / var(--tw-bg-opacity, 1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.bg-sky-50{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.bg-sky-50\/70{background-color:rgb(240 249 255 / 0.7)}.bg-sky-50\/80{background-color:rgb(240 249 255 / 0.8)}.bg-sky-500\/20{background-color:rgb(14 165 233 / 0.2)}.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-teal-50\/70{background-color:rgb(240 253 250 / 0.7)}.bg-teal-600{--tw-bg-opacity:1;background-color:rgb(13 148 136 / var(--tw-bg-opacity, 1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/15{background-color:rgb(255 255 255 / 0.15)}.bg-white\/20{background-color:rgb(255 255 255 / 0.2)}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235 / var(--tw-bg-opacity, 1))}.bg-amber-50\/50{background-color:rgb(255 251 235 / 0.5)}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254 / var(--tw-bg-opacity, 1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255 / var(--tw-bg-opacity, 1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255 / var(--tw-bg-opacity, 1))}.bg-orange-50\/50{background-color:rgb(255 247 237 / 0.5)}.bg-pink-50\/50{background-color:rgb(253 242 248 / 0.5)}.bg-sky-50\/50{background-color:rgb(240 249 255 / 0.5)}.bg-teal-50{--tw-bg-opacity:1;background-color:rgb(240 253 250 / var(--tw-bg-opacity, 1))}.bg-gradient-to-br{background-image:linear-gradient(to bottom right, var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-emerald-50{--tw-gradient-from:#ecfdf5 var(--tw-gradient-from-position);--tw-gradient-to:rgb(236 253 245 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-50{--tw-gradient-from:#f0f9ff var(--tw-gradient-from-position);--tw-gradient-to:rgb(240 249 255 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-700{--tw-gradient-from:#0369a1 var(--tw-gradient-from-position);--tw-gradient-to:rgb(3 105 161 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-blue-600{--tw-gradient-to:rgb(37 99 235 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #2563eb var(--tw-gradient-via-position), var(--tw-gradient-to)}.via-white{--tw-gradient-to:rgb(255 255 255 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), #fff var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-amber-50{--tw-gradient-to:#fffbeb var(--tw-gradient-to-position)}.to-emerald-50{--tw-gradient-to:#ecfdf5 var(--tw-gradient-to-position)}.to-teal-600{--tw-gradient-to:#0d9488 var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.p-3\.5{padding:0.875rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.pb-2{padding-bottom:0.5rem}.pb-2\.5{padding-bottom:0.625rem}.pb-3{padding-bottom:0.75rem}.pl-3{padding-left:0.75rem}.pt-1{padding-top:0.25rem}.pt-2{padding-top:0.5rem}.pt-3{padding-top:0.75rem}.pl-1{padding-left:0.25rem}.pt-1\.5{padding-top:0.375rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-9xl{font-size:8rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[9px\]{font-size:9px}.font-black{font-weight:900}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9 / var(--tw-text-opacity, 1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14 / var(--tw-text-opacity, 1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15 / var(--tw-text-opacity, 1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105 / var(--tw-text-opacity, 1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87 / var(--tw-text-opacity, 1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70 / var(--tw-text-opacity, 1))}.text-emerald-950{--tw-text-opacity:1;color:rgb(2 44 34 / var(--tw-text-opacity, 1))}.text-orange-600{--tw-text-opacity:1;color:rgb(234 88 12 / var(--tw-text-opacity, 1))}.text-orange-700{--tw-text-opacity:1;color:rgb(194 65 12 / var(--tw-text-opacity, 1))}.text-pink-600{--tw-text-opacity:1;color:rgb(219 39 119 / var(--tw-text-opacity, 1))}.text-pink-700{--tw-text-opacity:1;color:rgb(190 24 93 / var(--tw-text-opacity, 1))}.text-pink-800{--tw-text-opacity:1;color:rgb(157 23 77 / var(--tw-text-opacity, 1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72 / var(--tw-text-opacity, 1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60 / var(--tw-text-opacity, 1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57 / var(--tw-text-opacity, 1))}.text-rose-900{--tw-text-opacity:1;color:rgb(136 19 55 / var(--tw-text-opacity, 1))}.text-rose-950{--tw-text-opacity:1;color:rgb(76 5 25 / var(--tw-text-opacity, 1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254 / var(--tw-text-opacity, 1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-sky-600{--tw-text-opacity:1;color:rgb(2 132 199 / var(--tw-text-opacity, 1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133 / var(--tw-text-opacity, 1))}.text-sky-900{--tw-text-opacity:1;color:rgb(12 74 110 / var(--tw-text-opacity, 1))}.text-sky-950{--tw-text-opacity:1;color:rgb(8 47 73 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85 / var(--tw-text-opacity, 1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-teal-600{--tw-text-opacity:1;color:rgb(13 148 136 / var(--tw-text-opacity, 1))}.text-teal-700{--tw-text-opacity:1;color:rgb(15 118 110 / var(--tw-text-opacity, 1))}.text-teal-900{--tw-text-opacity:1;color:rgb(19 78 74 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-amber-500{--tw-text-opacity:1;color:rgb(245 158 11 / var(--tw-text-opacity, 1))}.text-blue-600{--tw-text-opacity:1;color:rgb(37 99 235 / var(--tw-text-opacity, 1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216 / var(--tw-text-opacity, 1))}.text-indigo-600{--tw-text-opacity:1;color:rgb(79 70 229 / var(--tw-text-opacity, 1))}.text-sky-500{--tw-text-opacity:1;color:rgb(14 165 233 / var(--tw-text-opacity, 1))}.text-teal-800{--tw-text-opacity:1;color:rgb(17 94 89 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.placeholder-white\/50::placeholder{color:rgb(255 255 255 / 0.5)}.opacity-10{opacity:0.1}.opacity-20{opacity:0.2}.opacity-90{opacity:0.9}.opacity-80{opacity:0.8}.shadow-inner{--tw-shadow:inset 0 2px 4px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:inset 0 2px 4px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color), 0 2px 4px -2px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgb(0 0 0 / 0.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-300{transition-duration:300ms}.hover\:border-sky-300:hover{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.hover\:border-sky-400:hover{--tw-border-opacity:1;border-color:rgb(56 189 248 / var(--tw-border-opacity, 1))}.hover\:border-teal-400:hover{--tw-border-opacity:1;border-color:rgb(45 212 191 / var(--tw-border-opacity, 1))}.hover\:bg-amber-100\/70:hover{background-color:rgb(254 243 199 / 0.7)}.hover\:bg-amber-200:hover{--tw-bg-opacity:1;background-color:rgb(253 230 138 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-100\/70:hover{background-color:rgb(209 250 229 / 0.7)}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245 / var(--tw-bg-opacity, 1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87 / var(--tw-bg-opacity, 1))}.hover\:bg-orange-100\/70:hover{background-color:rgb(255 237 213 / 0.7)}.hover\:bg-pink-100:hover{--tw-bg-opacity:1;background-color:rgb(252 231 243 / var(--tw-bg-opacity, 1))}.hover\:bg-pink-100\/70:hover{background-color:rgb(252 231 243 / 0.7)}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-100\/70:hover{background-color:rgb(255 228 230 / 0.7)}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242 / var(--tw-bg-opacity, 1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-100:hover{--tw-bg-opacity:1;background-color:rgb(224 242 254 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-100\/70:hover{background-color:rgb(224 242 254 / 0.7)}.hover\:bg-sky-50:hover{--tw-bg-opacity:1;background-color:rgb(240 249 255 / var(--tw-bg-opacity, 1))}.hover\:bg-sky-700:hover{--tw-bg-opacity:1;background-color:rgb(3 105 161 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-200\/70:hover{background-color:rgb(226 232 240 / 0.7)}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252 / var(--tw-bg-opacity, 1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.hover\:bg-teal-100\/70:hover{background-color:rgb(204 251 241 / 0.7)}.hover\:bg-teal-700:hover{--tw-bg-opacity:1;background-color:rgb(15 118 110 / var(--tw-bg-opacity, 1))}.hover\:bg-white\/25:hover{background-color:rgb(255 255 255 / 0.25)}.hover\:bg-sky-50\/70:hover{background-color:rgb(240 249 255 / 0.7)}.hover\:text-sky-700:hover{--tw-text-opacity:1;color:rgb(3 105 161 / var(--tw-text-opacity, 1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.hover\:brightness-95:hover{--tw-brightness:brightness(.95);filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.focus\:bg-white:focus{--tw-bg-opacity:1;background-color:rgb(255 255 255 / var(--tw-bg-opacity, 1))}.focus\:text-slate-900:focus{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow, 0 0 #0000)}.focus\:ring-sky-400:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(56 189 248 / var(--tw-ring-opacity, 1))}.focus\:ring-sky-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(14 165 233 / var(--tw-ring-opacity, 1))}.focus\:ring-teal-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(20 184 166 / var(--tw-ring-opacity, 1))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:opacity-40:disabled{opacity:0.4}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.sm\:p-6{padding:1.5rem}.sm\:p-8{padding:2rem}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:flex-row{flex-direction:row}.md\:items-center{align-items:center}}@media (min-width: 1024px){.lg\:col-span-5{grid-column:span 5 / span 5}.lg\:col-span-7{grid-column:span 7 / span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12, minmax(0, 1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.lg\:px-8{padding-left:2rem;padding-right:2rem}}@media print{.print\:block{display:block}}.\[\&\>option\]\:text-slate-900>option{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}</style></head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased flex flex-col">
+
+  <!-- 상단 네비게이션 헤더 (화면 확대 시 본문을 가리지 않도록 고정 해제) -->
+  <header class="bg-white border-b border-slate-200 relative shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center space-x-3">
+        <div class="bg-sky-600 text-white p-2 rounded-xl shadow-md flex items-center justify-center">
+          <i class="fa-solid fa-cloud-sun text-base"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight">KNU Foundation Bangladesh (Batch 03)</h1>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200">세종 1권 제8과</span>
+          </div>
+          <p class="text-xs text-slate-500 font-medium">제8과: 날씨가 더워요 (날씨와 계절 · 부정 표현 '안' · ㅂ 불규칙)</p>
+        </div>
+      </div>
+
+      <!-- 상단 액션 도구 모음 -->
+      <div class="flex items-center gap-2">
+        <button onclick="downloadHTMLFile()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-300 shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-download text-sky-600"></i>
+          HTML 다운로드
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-xl shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-print"></i>
+          A4 인쇄 / PDF 저장
+        </button>
+      </div>
+    </div>
+
+    <!-- 고품질 한국어 음성 제어 바 -->
+    <div class="bg-slate-900 text-white border-t border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-bold">
+            <i class="fa-solid fa-volume-high animate-pulse"></i> 한국어 음성 지원 ON
+          </span>
+          <span id="audioStatusLabel" class="text-slate-300 hidden sm:inline">선택 음성: Google 한국의</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <label for="voiceSelect" class="text-slate-400 font-semibold">목소리:</label>
+            <select id="voiceSelect" onchange="selectVoiceByIndex(this.value)" class="bg-slate-800 border border-slate-700 text-white rounded-lg px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-sky-400 max-w-[180px]"><option value="0">Google 한국의 (ko-KR)</option><option value="1">Microsoft Heami - Korean (Korean) (ko-KR)</option></select>
+          </div>
+
+          <div class="flex items-center gap-1 bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+            <button onclick="setSpeechRate(0.7)" id="rateBtnSlow" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">천천히 0.7x</button>
+            <button onclick="setSpeechRate(0.9)" id="rateBtnNormal" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-600 text-white shadow-sm transition">표준 0.9x</button>
+            <button onclick="setSpeechRate(1.05)" id="rateBtnFast" class="px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition">빠르게 1.05x</button>
+          </div>
+
+          <button onclick="stopSpeech()" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-[11px] font-bold transition active:scale-95">
+            <i class="fa-solid fa-stop mr-1"></i>정지
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 인쇄 전용 헤더 -->
+  <div class="hidden print:block text-center pb-3 border-b-2 border-slate-800 mb-4">
+    <h1 class="text-xl font-black text-slate-900">세종한국어 1권 제8과: 날씨가 더워요 (날씨와 계절 · 안 · ㅂ 불규칙)</h1>
+    <p class="text-xs text-slate-600 mt-1 bengali">
+      KNU Foundation Bangladesh Foundation Program | সেজং কোরিয়ান ১ — অধ্যায় ৮: আবহাওয়া গরম (আবহাওয়া, ঋতু, '안' ও ㅂ ব্যতিক্রম)
+    </p>
+  </div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8 flex-1">
+
+    <!-- 0. 강의 소개 배너 & 단원 주요 질문 -->
+    <section class="bg-gradient-to-r from-sky-700 via-blue-600 to-teal-600 rounded-3xl p-6 text-white shadow-lg relative overflow-hidden page-break-avoid">
+      <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="space-y-3 max-w-2xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-semibold tracking-wide">
+            <i class="fa-solid fa-sun text-amber-300"></i> 세종한국어 1권 제8과 — 어휘: 날씨와 계절 | 문법: 안, ㅂ 불규칙
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black tracking-tight">제8과: 날씨가 더워요</h2>
+          <p class="text-xs sm:text-sm text-sky-100 leading-relaxed bengali">
+            অধ্যায় ৮-এ আমরা শিখব <strong>আবহাওয়া (맑아요, 흐려요, 비가 와요, 눈이 와요, 따뜻해요, 더워요, 시원해요, 추워요)</strong>, <strong>৪টি ঋতু (봄, 여름, 가을, 겨울)</strong>, না-বোধক <strong>'안'</strong> এবং <strong>'ㅂ 불규칙' (ㅂ ব্যতিক্রম নিয়ম)</strong>!
+          </p>
+
+          <!-- 단원 핵심 도입 질문 2문장 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button onclick="speakKorean('요즘 날씨가 어때요? 좀 더워요.')" class="bg-white/15 hover:bg-white/25 backdrop-blur-md rounded-2xl p-3 border border-white/25 text-left transition flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-black text-white">요즘 날씨가 어때요? 좀 더워요.</div>
+                <div class="text-[11px] text-amber-200 bengali font-semibold mt-0.5">আজকাল আবহাওয়া কেমন? একটু গরম। (How is the weather?)</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-amber-300 shrink-0 no-print"></i>
+            </button>
+            <button onclick="speakKorean('서울은 날씨가 좋아요? 아니요, 안 좋아요. 비가 와요.')" class="bg-white/15 hover:bg-white/25 backdrop-blur-md rounded-2xl p-3 border border-white/25 text-left transition flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-black text-white">서울은 날씨가 좋아요? 아니요, 안 좋아요.</div>
+                <div class="text-[11px] text-amber-200 bengali font-semibold mt-0.5">সিউলের আবহাওয়া কি ভালো? না, ভালো নয়। বৃষ্টি হচ্ছে।</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-amber-300 shrink-0 no-print"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 직접 수정 가능한 수업 진행 일자 & 담당 강사 카드 -->
+        <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center min-w-[240px] space-y-2">
+          <span class="text-xs text-sky-200 font-medium block">수업 진행 정보 (직접 수정 가능)</span>
+
+          <div class="no-print space-y-2 text-left">
+            <div>
+              <label class="text-[10px] text-sky-200 block mb-0.5">수업 일자:</label>
+              <input type="text" id="lessonDateInput" value="2026. 12. 17 (목)" oninput="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition">
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="text-[10px] text-sky-200 block mb-0.5">담당 강사:</label>
+                <select id="instructorSelect" onchange="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white focus:bg-white focus:text-slate-900 focus:outline-none transition cursor-pointer [&amp;&gt;option]:text-slate-900">
+                  <option value="유충선 강사" selected="">유충선 강사</option>
+                  <option value="이종혁 강사">이종혁 강사</option>
+                  <option value="전현진 강사">전현진 강사</option>
+                  <option value="직접입력">직접 입력</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[10px] text-sky-200 block mb-0.5">강의 시간:</label>
+                <input type="text" id="lessonDurationInput" value="3시간" oninput="updateLessonInfo()" class="w-full bg-white/20 border border-white/30 rounded-lg px-2 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition">
+              </div>
+            </div>
+            <input type="text" id="customInstructorInput" placeholder="강사명 직접 입력" oninput="updateLessonInfo()" class="hidden w-full bg-white/20 border border-white/30 rounded-lg px-2.5 py-1 text-xs font-bold text-white placeholder-white/50 focus:bg-white focus:text-slate-900 focus:outline-none transition" value="">
+          </div>
+
+          <div class="pt-1 border-t border-white/10 text-center">
+            <span id="displayDate" class="text-base sm:text-lg font-black block text-white">2026. 12. 17 (목)</span>
+            <span id="displayInstructor" class="text-xs text-amber-300 font-bold block mt-0.5">담당: 유충선 강사 (3시간)</span>
+          </div>
+        </div>
+      </div>
+      <div class="absolute -right-6 -bottom-8 opacity-10 text-9xl text-white pointer-events-none">
+        날씨
+      </div>
+    </section>
+
+    <!-- 1. 어휘와 표현: 날씨 표현 10개 & 한국의 사계절 (교재 이미지 1 반영) -->
+    <section class="space-y-5 page-break-avoid">
+      <!-- 1-1. 날씨 표현 10개 체크리스트 -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-sky-600 pl-3">
+          <div>
+            <h3 class="text-lg font-black text-slate-900">1-1. 알고 있는 날씨 표현에 √ 표시를 해 보세요 (10 Weather Expressions)</h3>
+            <p class="text-xs text-slate-500 bengali">카드를 클릭하면 원어민 발음이 재생됩니다. 하늘 상태(5개)와 온도 느낌(5개)을 구분해 보세요</p>
+          </div>
+          <button onclick="playAllWeather()" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-play"></i> 날씨 표현 10개 연속 듣기
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3" id="weatherVocabGrid"><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_0" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('맑아요')" class="w-9 h-9 rounded-xl text-amber-500 bg-amber-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-sun"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">맑다</span>
+          </div>
+          <div onclick="speakKorean('맑아요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">맑아요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[말가요 / mal-ga-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">পরিষ্কার / রোদেলা (Clear/Sunny)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_1" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('흐려요')" class="w-9 h-9 rounded-xl text-slate-600 bg-slate-100 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-cloud"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">흐리다</span>
+          </div>
+          <div onclick="speakKorean('흐려요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">흐려요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[흐려요 / heu-ryeo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">মেঘলা (Cloudy)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_2" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('바람이 불어요')" class="w-9 h-9 rounded-xl text-teal-600 bg-teal-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-wind"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">불다</span>
+          </div>
+          <div onclick="speakKorean('바람이 불어요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">바람이 불어요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[바라미 부러요]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">বাতাস বইছে (Windy)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_3" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('비가 와요')" class="w-9 h-9 rounded-xl text-blue-600 bg-blue-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-cloud-rain"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">오다</span>
+          </div>
+          <div onclick="speakKorean('비가 와요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">비가 와요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[비가 와요 / bi-ga wa-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">বৃষ্টি হচ্ছে (Raining)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_4" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('눈이 와요')" class="w-9 h-9 rounded-xl text-sky-500 bg-sky-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-snowflake"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">오다</span>
+          </div>
+          <div onclick="speakKorean('눈이 와요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">눈이 와요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[누니 와요 / nu-ni wa-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">তুষারপাত হচ্ছে (Snowing)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_5" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('따뜻해요')" class="w-9 h-9 rounded-xl text-pink-600 bg-pink-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-temperature-half"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">따뜻하다</span>
+          </div>
+          <div onclick="speakKorean('따뜻해요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">따뜻해요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[따뜨태요 / tta-tteu-tae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">উষ্ণ / আরামদায়ক (Warm)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_6" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('더워요')" class="w-9 h-9 rounded-xl text-rose-600 bg-rose-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-temperature-full"></i>
+              </div>
+            </div>
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">ㅂ불규칙</span>
+          </div>
+          <div onclick="speakKorean('더워요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">더워요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[더워요 / deo-wo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">গরম (Hot)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_7" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('시원해요')" class="w-9 h-9 rounded-xl text-emerald-600 bg-emerald-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-fan"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">시원하다</span>
+          </div>
+          <div onclick="speakKorean('시원해요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">시원해요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[시워내요 / si-won-hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">শীতল / ঠান্ডা বাতাস (Cool)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_8" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('쌀쌀해요')" class="w-9 h-9 rounded-xl text-indigo-600 bg-indigo-50 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-temperature-quarter"></i>
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 font-bold">쌀쌀하다</span>
+          </div>
+          <div onclick="speakKorean('쌀쌀해요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">쌀쌀해요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[쌀싸래요 / ssal-ssal-hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">হালকা ঠান্ডা (Chilly)</div>
+          </div>
+        </div><div class="bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_9" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('추워요')" class="w-9 h-9 rounded-xl text-blue-700 bg-blue-100 flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid fa-temperature-empty"></i>
+              </div>
+            </div>
+            <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">ㅂ불규칙</span>
+          </div>
+          <div onclick="speakKorean('추워요')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">추워요</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">[추워요 / chu-wo-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">খুব ঠান্ডা (Cold)</div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- 1-2. 한국의 사계절 (봄 · 여름 · 가을 · 겨울) -->
+      <div class="space-y-3 pt-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-emerald-600 pl-3">
+          <div>
+            <h3 class="text-lg font-black text-slate-900">1-2. 한국에는 사계절이 있어요 (Four Seasons of Korea)</h3>
+            <p class="text-xs text-slate-500 bengali">봄, 여름, 가을, 겨울 카드를 클릭해 계절별 대표 날씨와 활동을 들어 보세요</p>
+          </div>
+          <button onclick="playAllSeasons()" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-play"></i> 사계절 연속 듣기
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="seasonsGrid"><div class="p-4 rounded-2xl border-2 border-pink-200 bg-pink-50/50 text-pink-700 hover:brightness-95 shadow-sm cursor-pointer transition space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black opacity-80">1) 사계절</span>
+            <i class="fa-solid fa-seedling text-xl"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900">봄 <span class="text-xs font-mono text-indigo-600">[bom]</span></div>
+          <div class="text-xs font-bold text-emerald-800 bengali">বসন্তকাল (Spring)</div>
+          <div class="text-xs font-bold text-slate-700 pt-1.5 border-t border-black/10">따뜻해요. 꽃이 예뻐요.</div>
+        </div><div class="p-4 rounded-2xl border-2 border-orange-200 bg-orange-50/50 text-orange-700 hover:brightness-95 shadow-sm cursor-pointer transition space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black opacity-80">2) 사계절</span>
+            <i class="fa-solid fa-umbrella-beach text-xl"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900">여름 <span class="text-xs font-mono text-indigo-600">[yeo-reum]</span></div>
+          <div class="text-xs font-bold text-emerald-800 bengali">গ্রীষ্মকাল (Summer)</div>
+          <div class="text-xs font-bold text-slate-700 pt-1.5 border-t border-black/10">더워요. 바다에 가요. 비가 와요.</div>
+        </div><div class="p-4 rounded-2xl border-2 border-amber-200 bg-amber-50/50 text-amber-800 hover:brightness-95 shadow-sm cursor-pointer transition space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black opacity-80">3) 사계절</span>
+            <i class="fa-solid fa-leaf text-xl"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900">가을 <span class="text-xs font-mono text-indigo-600">[ga-eul]</span></div>
+          <div class="text-xs font-bold text-emerald-800 bengali">শরৎকাল (Autumn)</div>
+          <div class="text-xs font-bold text-slate-700 pt-1.5 border-t border-black/10">시원해요. 단풍이 예뻐요.</div>
+        </div><div class="p-4 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-sky-700 hover:brightness-95 shadow-sm cursor-pointer transition space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black opacity-80">4) 사계절</span>
+            <i class="fa-solid fa-snowman text-xl"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900">겨울 <span class="text-xs font-mono text-indigo-600">[gyeo-ul]</span></div>
+          <div class="text-xs font-bold text-emerald-800 bengali">শীতকাল (Winter)</div>
+          <div class="text-xs font-bold text-slate-700 pt-1.5 border-t border-black/10">추워요. 눈이 와요.</div>
+        </div></div>
+      </div>
+    </section>
+
+    <!-- 2. 핵심 문법 2종: ① 부정 부사 '안' / ② 'ㅂ 불규칙' — 방글라 초상세 해설 -->
+    <section class="space-y-5 page-break-avoid">
+      <div class="flex items-center gap-2 border-l-4 border-rose-600 pl-3">
+        <h3 class="text-lg font-black text-slate-900">2. 제8과 핵심 문법 (Key Grammar) — বিস্তারিত বাংলা ব্যাখ্যা</h3>
+        <span class="text-xs text-slate-500 bengali">문법 ① 부정 표현 '안' 및 문법 ② 'ㅂ 불규칙' 활용 원리</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 문법 ① 안 (교재 이미지 2, 3, 4 완벽 반영) -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-sky-200 shadow-sm space-y-4 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <span class="text-base sm:text-lg font-black text-sky-950">문법 ① 안 + 동사 / 형용사 (부정 표현)</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[11px] font-bold">Negation (not / don't)</span>
+            </div>
+
+            <!-- 교재 표 그대로 반영 -->
+            <div class="overflow-x-auto text-xs sm:text-sm">
+              <table class="w-full text-center border-collapse border border-slate-200">
+                <tbody>
+                  <tr>
+                    <td class="bg-sky-600 text-white font-black py-4 px-3 w-1/3 border border-sky-500">
+                      <div class="text-xl">안</div>
+                      <div class="text-[11px] font-semibold text-sky-100 mt-0.5">부정 · 반대</div>
+                    </td>
+                    <td class="bg-white py-3 px-4 border border-slate-200 font-bold text-slate-800 space-y-1.5">
+                      <div onclick="speakKorean('먹다, 안 먹어요')" class="cursor-pointer hover:text-sky-700">먹다 → <span class="text-sky-700 font-black">안</span> 먹어요</div>
+                      <div onclick="speakKorean('좋다, 안 좋아요')" class="cursor-pointer hover:text-sky-700">좋다 → <span class="text-sky-700 font-black">안</span> 좋아요</div>
+                      <div onclick="speakKorean('오다, 안 와요')" class="cursor-pointer hover:text-sky-700">오다 → <span class="text-sky-700 font-black">안</span> 와요</div>
+                      <div onclick="speakKorean('운동하다, 운동을 안 해요')" class="cursor-pointer text-rose-700 bg-rose-50 rounded py-0.5">운동하다 → 운동(을) <span class="font-black underline">안</span> 해요 ★</div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 방글라데시어 상세 해설 -->
+            <div class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200 text-sky-950 text-xs bengali space-y-2 leading-relaxed">
+              <div class="font-black text-sky-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-language text-sky-600 text-sm"></i>
+                বাংলায় বিস্তারিত ব্যাকরণ ব্যাখ্যা (Negation: '안' = না / নই)
+              </div>
+              <p>
+                ক্রিয়া (Verb) বা বিশেষণের (Adjective) আগে <strong>'안'</strong> বসালে না-বোধক (don't / not) অর্থ হয়:
+              </p>
+              <ul class="list-disc list-inside space-y-1 font-semibold">
+                <li><strong>সাধারণ ক্রিয়া/বিশেষণ:</strong> <strong>안</strong> + ক্রিয়া/বিশেষ্য → <strong>안</strong> 먹어요 (খাই না), <strong>안</strong> 좋아요 (ভালো নয়), <strong>안</strong> 추워요 (ঠান্ডা নয়)</li>
+                <li class="text-rose-700"><strong>★ বিশেষ নিয়ম ('명사 + 하다' ক্রিয়া):</strong> 운동하다, 공부하다, 요리하다, 쇼핑하다-এর মতো ক্রিয়ার ক্ষেত্রে <strong>'안' অবশ্যই '하다'-এর আগে বসবে!</strong><br>
+                (안 운동해요 ❌ → <strong>운동 안 해요</strong> / <strong>운동을 안 해요</strong> ⭕)</li>
+                <li><strong>ব্যতিক্রম মনে রাখুন:</strong> 있다 → <strong>없어요</strong> (안 있어요 ❌), 알다 → <strong>몰라요</strong> (안 알아요 ❌)</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 교재 대화 예문 -->
+          <div class="space-y-2 text-xs">
+            <div onclick="speakKorean('서울은 날씨가 좋아요? 아니요. 안 좋아요. 비가 와요.')" class="p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 cursor-pointer flex items-center justify-between gap-2 transition">
+              <div>
+                <div class="font-black text-slate-900">가: 서울은 날씨가 좋아요? &nbsp;/&nbsp; 나: 아니요. <span class="text-sky-600 underline">안</span> 좋아요. 비가 와요.</div>
+                <div class="text-emerald-700 bengali font-semibold mt-0.5">সিউলের আবহাওয়া কি ভালো? — না, ভালো নয়। বৃষ্টি হচ্ছে।</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-sky-600 shrink-0 no-print"></i>
+            </div>
+            <div onclick="speakKorean('오늘 운동해요? 아니요. 운동 안 해요.')" class="p-3 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 cursor-pointer flex items-center justify-between gap-2 transition">
+              <div>
+                <div class="font-black text-slate-900">가: 오늘 운동해요? &nbsp;/&nbsp; 나: 아니요. 운동 <span class="text-rose-600 underline">안</span> 해요.</div>
+                <div class="text-emerald-700 bengali font-semibold mt-0.5">আজ কি ব্যায়াম করবেন? — না, ব্যায়াম করব না।</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-sky-600 shrink-0 no-print"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- 문법 ② ㅂ 불규칙 (교재 이미지 5, 6, 7 완벽 반영) -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border-2 border-rose-200 shadow-sm space-y-4 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <span class="text-base sm:text-lg font-black text-rose-950">문법 ② ㅂ 불규칙 (ㅂ → 우 + 어요 = 워요)</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">ㅂ Irregular Conjugation</span>
+            </div>
+
+            <!-- 교재 7대 필수 ㅂ 불규칙 표 그대로 반영 -->
+            <div class="grid grid-cols-2 sm:grid-cols-2 gap-2 text-xs">
+              <div onclick="speakKorean('덥다, 더워요')" class="p-2.5 rounded-xl bg-rose-50/70 hover:bg-rose-100/70 border border-rose-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">덥다</span> → <strong class="text-rose-700 text-sm">더워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">গরম (Hot)</span>
+              </div>
+              <div onclick="speakKorean('춥다, 추워요')" class="p-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-100/70 border border-sky-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">춥다</span> → <strong class="text-sky-700 text-sm">추워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">ঠান্ডা (Cold)</span>
+              </div>
+              <div onclick="speakKorean('맵다, 매워요')" class="p-2.5 rounded-xl bg-orange-50/70 hover:bg-orange-100/70 border border-orange-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">맵다</span> → <strong class="text-orange-700 text-sm">매워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">ঝাল (Spicy)</span>
+              </div>
+              <div onclick="speakKorean('무겁다, 무거워요')" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/70 border border-slate-300 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">무겁다</span> → <strong class="text-slate-900 text-sm">무거워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">ভারী (Heavy)</span>
+              </div>
+              <div onclick="speakKorean('가볍다, 가벼워요')" class="p-2.5 rounded-xl bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">가볍다</span> → <strong class="text-emerald-700 text-sm">가벼워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">হালকা (Light)</span>
+              </div>
+              <div onclick="speakKorean('쉽다, 쉬워요')" class="p-2.5 rounded-xl bg-teal-50/70 hover:bg-teal-100/70 border border-teal-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">쉽다</span> → <strong class="text-teal-700 text-sm">쉬워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">সহজ (Easy)</span>
+              </div>
+              <div onclick="speakKorean('어렵다, 어려워요')" class="p-2.5 rounded-xl bg-amber-50/70 hover:bg-amber-100/70 border border-amber-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">어렵다</span> → <strong class="text-amber-800 text-sm">어려워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">কঠিন (Difficult)</span>
+              </div>
+              <div onclick="speakKorean('아름답다, 아름다워요')" class="p-2.5 rounded-xl bg-pink-50/70 hover:bg-pink-100/70 border border-pink-200 cursor-pointer flex items-center justify-between">
+                <div><span class="font-bold text-slate-600">아름답다</span> → <strong class="text-pink-700 text-sm">아름다워요</strong></div>
+                <span class="text-[11px] text-emerald-800 bengali font-semibold">সুন্দর (Beautiful)</span>
+              </div>
+            </div>
+
+            <!-- 방글라데시어 초상세 해설 -->
+            <div class="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 text-rose-950 text-xs bengali space-y-2 leading-relaxed">
+              <div class="font-black text-rose-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-language text-rose-600 text-sm"></i>
+                বাংলায় বিস্তারিত ব্যাকরণ ব্যাখ্যা (ㅂ Irregular: ㅂ → 우 + 어요 = 워요)
+              </div>
+              <p>
+                কিছু বিশেষণের শেষে <strong>'ㅂ' বাৎছিম</strong> থাকলে (যেমন: 덥다, 춥다, 맵다, 쉽다, 어렵다), তার পরে স্বরবর্ণ ('-어요') এলে <strong>'ㅂ' মুছে গিয়ে '우'</strong> হয়ে যায় এবং <strong>'우 + 어요' মিলে '워요'</strong> হয়!
+              </p>
+              <div class="bg-white p-2.5 rounded-xl border border-rose-200 font-mono text-[11px] text-slate-800 font-bold text-center">
+                덥다 → 더 + <span class="text-rose-600">ㅂ(삭제)</span> + <span class="text-sky-600">우</span> + 어요 → <span class="text-rose-700 text-sm">더워요!</span>
+              </div>
+              <p class="text-[11px] font-semibold">
+                <strong>সহজ ট্রিক:</strong> উপরের ৮টি শব্দের শেষে 'ㅂ다' বাদ দিয়ে সরাসরি <strong>'워요'</strong> বসিয়ে দিন! (추<strong>워요</strong>, 매<strong>워요</strong>, 무거<strong>워요</strong>, 가벼<strong>워요</strong>, 쉬<strong>워요</strong>, 어려<strong>워요</strong>)
+              </p>
+            </div>
+          </div>
+
+          <!-- 교재 대화 예문 -->
+          <div class="space-y-2 text-xs">
+            <div onclick="speakKorean('가방이 무거워요? 아니요. 가벼워요.')" class="p-3 rounded-xl bg-slate-50 hover:bg-rose-50 border border-slate-200 cursor-pointer flex items-center justify-between gap-2 transition">
+              <div>
+                <div class="font-black text-slate-900">가: 가방이 <span class="text-rose-600 underline">무거워요</span>? &nbsp;/&nbsp; 나: 아니요. <span class="text-emerald-700 underline">가벼워요</span>.</div>
+                <div class="text-emerald-700 bengali font-semibold mt-0.5">ব্যাগটি কি ভারী? — না, হালকা।</div>
+              </div>
+              <i class="fa-solid fa-volume-high text-rose-600 shrink-0 no-print"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ★ 실시간 날씨 리포터 & '안 / ㅂ 불규칙' 변환 연습 스튜디오 ★ -->
+    <section class="bg-gradient-to-br from-sky-50 via-white to-emerald-50 rounded-3xl p-5 sm:p-6 border-2 border-sky-300 shadow-md space-y-5 no-print page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sky-200 pb-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-black mb-1">INTERACTIVE GRAMMAR &amp; WEATHER STUDIO</span>
+          <h3 class="text-lg sm:text-xl font-black text-sky-950 flex items-center gap-2">
+            <i class="fa-solid fa-wand-magic-sparkles text-sky-600"></i>
+            3. 실시간 날씨 말하기 &amp; '안 / ㅂ 불규칙' 변환 연습기
+          </h3>
+          <p class="text-xs text-slate-600 bengali">
+            도시(다카·춘천·서울·부산·제주도)와 계절을 골라 날씨를 말해보고, '안' 부정문과 'ㅂ 불규칙'을 즉석에서 테스트하세요!
+          </p>
+        </div>
+
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 bg-white rounded-xl border border-sky-300 text-xs font-bold text-sky-900 cursor-pointer select-none shadow-sm">
+          <input type="checkbox" id="hideStudioAnswerToggle" onchange="updateWeatherStudio(); updateTransformStudio();" class="rounded text-sky-600 focus:ring-sky-500">
+          <span>정답 숨기기 (학생 말하기 테스트)</span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- ① 도시 & 계절별 날씨 리포터 -->
+        <div class="bg-white rounded-2xl p-5 border border-sky-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="font-black text-sm text-sky-950"><i class="fa-solid fa-earth-asia text-sky-600 mr-1.5"></i>① 도시별 날씨 말하기 (다카 vs 한국)</span>
+            <button onclick="randomizeWeatherStudio()" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-lg text-[11px] font-bold border border-sky-200">
+              <i class="fa-solid fa-shuffle mr-1"></i>랜덤
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">도시 (City):</label>
+              <select id="wCity" onchange="updateWeatherStudio()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-1.5 font-bold text-slate-900">
+                <option value="다카는|ঢাকায়">다카 (Dhaka)</option>
+                <option value="춘천은|ছুনছনে">춘천 (Chuncheon)</option>
+                <option value="서울은|সিউলে">서울 (Seoul)</option>
+                <option value="부산은|বুসানে">부산 (Busan)</option>
+                <option value="제주도는|জেজু দ্বীপে">제주도 (Jeju)</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">계절/시간:</label>
+              <select id="wSeason" onchange="updateWeatherStudio()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-1.5 font-bold text-slate-900">
+                <option value="오늘|আজ">오늘 (Today)</option>
+                <option value="봄에|বসন্তে">봄 (Spring)</option>
+                <option value="여름에|গ্রীষ্মে">여름 (Summer)</option>
+                <option value="가을에|শরতে">가을 (Autumn)</option>
+                <option value="겨울에|শীতে">겨울 (Winter)</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-bold text-slate-600 block mb-1">날씨 (Weather):</label>
+              <select id="wCond" onchange="updateWeatherStudio()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2 py-1.5 font-bold text-slate-900">
+                <option value="날씨가 아주 더워요|আবহাওয়া খুব গরম">아주 더워요</option>
+                <option value="많이 안 추워요|খুব বেশি ঠান্ডা নয়">많이 안 추워요</option>
+                <option value="눈이 와요. 아주 추워요|তুষারপাত হচ্ছে, খুব ঠান্ডা">눈이 와요 · 추워요</option>
+                <option value="비가 자주 와요|প্রায়ই বৃষ্টি হয়">비가 자주 와요</option>
+                <option value="맑고 따뜻해요|রোদেলা এবং উষ্ণ">맑고 따뜻해요</option>
+                <option value="시원하고 바람이 불어요|ঠান্ডা ও বাতাস বইছে">시원해요 · 바람</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-sky-50/70 border border-sky-200 text-center space-y-2">
+            <div id="wPromptBng" class="text-xs font-bold text-emerald-800 bengali">ঢাকায় আজ আবহাওয়া খুব গরম।</div>
+            <div id="wKorResult" class="text-lg sm:text-xl font-black text-sky-950">다카는 오늘 날씨가 아주 더워요.</div>
+            <button id="revealWBtn" onclick="revealWeatherResult()" class="hidden px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">
+              <i class="fa-solid fa-eye mr-1"></i> 정답 문장 보기
+            </button>
+            <div>
+              <button onclick="speakWeatherStudio()" class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-black shadow-sm transition active:scale-95">
+                <i class="fa-solid fa-volume-high"></i> 원어민 발음 듣기
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ② '안' 부정 & 'ㅂ 불규칙' 즉석 변환 훈련기 -->
+        <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <span class="font-black text-sm text-rose-950"><i class="fa-solid fa-arrows-rotate text-rose-600 mr-1.5"></i>② '안' 부정 · 'ㅂ 불규칙' 변환 드릴</span>
+            <button onclick="nextTransformDrill()" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-800 rounded-lg text-[11px] font-bold border border-rose-200">
+              다음 카드 <i class="fa-solid fa-chevron-right ml-1"></i>
+            </button>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-200 text-center space-y-2.5">
+            <span id="trBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">ㅂ 불규칙 변환</span>
+            <div id="trBaseWord" class="text-2xl sm:text-3xl font-black text-slate-900">덥다 (Hot)</div>
+            <div class="text-xs text-slate-500 font-bold" id="trPrompt">'-아요/어요' 및 부정('안')으로 말해 보세요!</div>
+
+            <div id="trAnswerBox" class="bg-white p-3 rounded-xl border border-rose-200 space-y-0.5">
+              <div id="trAnswerKor" class="text-xl font-black text-rose-700">더워요 / 안 더워요</div>
+              <div id="trAnswerBng" class="text-xs text-emerald-700 bengali font-semibold">গরম / গরম নয়</div>
+            </div>
+            <button id="revealTrBtn" onclick="revealTransformResult()" class="hidden px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-xs font-bold border border-amber-300">
+              <i class="fa-solid fa-eye mr-1"></i> 정답 보기
+            </button>
+            <div>
+              <button onclick="speakTransformStudio()" class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-black shadow-sm transition active:scale-95">
+                <i class="fa-solid fa-volume-high"></i> 발음 듣기
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 교재 읽기 본문: 수지 씨의 제주도 사계절 소개 (교재 이미지 9 완벽 반영) -->
+    <section class="bg-gradient-to-br from-emerald-50 via-white to-amber-50 rounded-3xl p-5 sm:p-6 border-2 border-emerald-200 shadow-sm space-y-4 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/70 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-emerald-950 flex items-center gap-2">
+            <i class="fa-solid fa-island-tropical text-emerald-600"></i>
+            4. 교재 읽기 본문: 수지 씨가 제주도의 사계절을 소개해요 (Jeju Island's Four Seasons)
+          </h3>
+          <p class="text-xs text-slate-600 bengali">제주도의 봄·여름·가을·겨울 특징을 원어민 음성으로 듣고 따라 읽어 보세요</p>
+        </div>
+        <button onclick="playJejuStory()" class="no-print inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black rounded-xl shadow-sm transition active:scale-95">
+          <i class="fa-solid fa-volume-high"></i> 제주도 본문 전체 듣기
+        </button>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-emerald-200 space-y-3">
+        <p class="text-base sm:text-lg font-black text-slate-900 leading-relaxed">
+          제 고향은 제주도예요. <span class="text-pink-600">봄</span>은 아주 따뜻해요. 꽃이 예뻐요. <span class="text-orange-600">여름</span>은 <span class="underline">더워요</span>. 바다에 가요. 수영을 해요. <span class="text-amber-700">가을</span>은 시원해요. 한라산의 단풍이 예뻐요. <span class="text-sky-600">겨울</span>은 많이 <span class="text-rose-600 underline">안 추워요</span>. 그렇지만 바람이 많이 불어요. 제주도는 지금 가을이에요. 정말 <span class="text-rose-600 underline">아름다워요</span>.
+        </p>
+        <p class="text-xs sm:text-sm text-emerald-800 bengali font-semibold pt-2 border-t border-slate-100 leading-relaxed">
+          আমার জন্মস্থান জেজু দ্বীপ। বসন্তকাল খুবই উষ্ণ। ফুল খুব সুন্দর। গ্রীষ্মকাল গরম। আমরা সমুদ্রে যাই ও সাঁতার কাটি। শরৎকাল শীতল ও আরামদায়ক। হাল্লাসান পাহাড়ের শরতের পাতা (단풍) খুব সুন্দর। শীতকাল খুব বেশি ঠান্ডা নয়। তবে অনেক বাতাস বয়। জেজু দ্বীপে এখন শরৎকাল। সত্যিই খুব সুন্দর!
+        </p>
+        <div class="flex flex-wrap gap-2 pt-1 text-xs">
+          <button onclick="speakKorean('고향')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 font-bold text-slate-800 border border-slate-200">🏡 고향 (জন্মস্থান / Hometown)</button>
+          <button onclick="speakKorean('바다')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 font-bold text-slate-800 border border-slate-200">🌊 바다 (সমুদ্র / Sea)</button>
+          <button onclick="speakKorean('단풍')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 font-bold text-slate-800 border border-slate-200">🍁 단풍 (শরতের রঙিন পাতা / Autumn foliage)</button>
+          <button onclick="speakKorean('그렇지만')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 font-bold text-slate-800 border border-slate-200">🔀 그렇지만 (তবে / কিন্তু / However)</button>
+          <button onclick="speakKorean('아름다워요')" class="px-2.5 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 font-bold text-pink-800 border border-pink-200">✨ 아름다워요 (아름답다 → সুন্দর / Beautiful)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 누적 어휘 확장 연습: '안' 부정 & 'ㅂ 불규칙' & 날씨 비교 (18세트) -->
+    <section class="space-y-5 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-teal-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">5. 누적 어휘 확장 연습: 부정('안') · ㅂ 불규칙 · 날씨 대화 (Expanded Q&amp;A)</h3>
+          <p class="text-xs text-slate-500 bengali">교재 연습 패턴과 1~7과 누적 어휘를 결합해 실전 회화를 확장 연습하세요</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white rounded-xl border border-teal-300 text-xs font-bold text-teal-900 cursor-pointer select-none shadow-sm">
+            <input type="checkbox" id="hideExpandedAnswerToggle" onchange="renderExpandedPractice()" class="rounded text-teal-600 focus:ring-teal-500">
+            <span>대답 숨기기 (말하기 테스트)</span>
+          </label>
+          <button onclick="playExpandedSetAudio()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-play"></i> 현재 탭 연속 듣기
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 no-print">
+        <button onclick="setExpandedTab('NEGATION')" id="expTab_NEGATION" class="p-3 rounded-2xl border-2 border-teal-600 bg-teal-600 text-white text-left transition shadow-sm">
+          <div class="text-xs font-black">① 부정 표현 '안' (교재 패턴 + 확장)</div>
+          <div class="text-[11px] opacity-90 mt-0.5">안 만나요·안 봐요·안 바빠요·쇼핑 안 해요 (6세트)</div>
+        </button>
+        <button onclick="setExpandedTab('B_IRREG')" id="expTab_B_IRREG" class="p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">② 'ㅂ 불규칙' 실전 대화 (교재 패턴)</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">추워요·쉬워요·매워요·무거워요·가벼워요 (6세트)</div>
+        </button>
+        <button onclick="setExpandedTab('SEASONS')" id="expTab_SEASONS" class="p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">③ 한국 vs 방글라데시 날씨 비교</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">다카·춘천·부산·제주도 사계절 대화 (6세트)</div>
+        </button>
+      </div>
+
+      <div id="expandedPracticeGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"><div id="expCard_0" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">1. 교재 패턴 ① (만나요 → 안 만나요)</span>
+            <button onclick="speakKorean('오늘 친구를 만나요? 아니요. 안 만나요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('오늘 친구를 만나요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>오늘 친구를 만나요?
+            </div>
+            <div id="expAns_0" onclick="speakKorean('아니요. 안 만나요.')" class=" cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요. 안 만나요.
+            </div>
+            <button id="expRevealBtn_0" onclick="toggleExpandedReveal(0)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[O-neul chin-gu-reul man-na-yo? A-ni-yo. An man-na-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">আজ কি বন্ধুর সাথে দেখা করবেন? — না, দেখা করব না।</div>
+          </div>
+        </div><div id="expCard_1" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">2. 교재 패턴 ② (봐요 → 안 봐요)</span>
+            <button onclick="speakKorean('오늘 영화를 봐요? 아니요. 안 봐요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('오늘 영화를 봐요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>오늘 영화를 봐요?
+            </div>
+            <div id="expAns_1" onclick="speakKorean('아니요. 안 봐요.')" class=" cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요. 안 봐요.
+            </div>
+            <button id="expRevealBtn_1" onclick="toggleExpandedReveal(1)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[O-neul yeong-hwa-reul bwa-yo? A-ni-yo. An bwa-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">আজ কি সিনেমা দেখবেন? — না, দেখব না।</div>
+          </div>
+        </div><div id="expCard_2" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">3. 교재 패턴 ③ (가요 → 안 가요)</span>
+            <button onclick="speakKorean('주말에 공원에 가요? 아니요. 안 가요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('주말에 공원에 가요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>주말에 공원에 가요?
+            </div>
+            <div id="expAns_2" onclick="speakKorean('아니요. 안 가요.')" class=" cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요. 안 가요.
+            </div>
+            <button id="expRevealBtn_2" onclick="toggleExpandedReveal(2)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[Ju-ma-re gong-wo-ne ga-yo? A-ni-yo. An ga-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">সপ্তাহান্তে কি পার্কে যাবেন? — না, যাব না।</div>
+          </div>
+        </div><div id="expCard_3" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">4. 교재 패턴 ④ (바빠요 → 안 바빠요)</span>
+            <button onclick="speakKorean('오늘 바빠요? 아니요. 안 바빠요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('오늘 바빠요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>오늘 바빠요?
+            </div>
+            <div id="expAns_3" onclick="speakKorean('아니요. 안 바빠요.')" class=" cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요. 안 바빠요.
+            </div>
+            <button id="expRevealBtn_3" onclick="toggleExpandedReveal(3)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[O-neul ba-ppa-yo? A-ni-yo. An ba-ppa-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">আজ কি ব্যস্ত? — না, ব্যস্ত নই।</div>
+          </div>
+        </div><div id="expCard_4" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">5. 교재 패턴 ⑤ (쇼핑하다 ★)</span>
+            <button onclick="speakKorean('일요일에 쇼핑해요? 아니요. 쇼핑 안 해요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('일요일에 쇼핑해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>일요일에 쇼핑해요?
+            </div>
+            <div id="expAns_4" onclick="speakKorean('아니요. 쇼핑 안 해요.')" class=" cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요. 쇼핑 안 해요.
+            </div>
+            <button id="expRevealBtn_4" onclick="toggleExpandedReveal(4)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[I-ryo-i-re syo-ping-hae-yo? A-ni-yo. Syo-ping an hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">রবিবারে কি শপিং করবেন? — না, শপিং করব না।</div>
+          </div>
+        </div><div id="expCard_5" class="bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">6. 누적 확장 (공부하다 ★)</span>
+            <button onclick="speakKorean('저녁에 한국어를 공부해요? 아니요. 오늘은 공부 안 해요. 쉬어요.')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('저녁에 한국어를 공부해요?')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>저녁에 한국어를 공부해요?
+            </div>
+            <div id="expAns_5" onclick="speakKorean('아니요. 오늘은 공부 안 해요. 쉬어요.')" class=" cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>아니요. 오늘은 공부 안 해요. 쉬어요.
+            </div>
+            <button id="expRevealBtn_5" onclick="toggleExpandedReveal(5)" class="hidden no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">[A-ni-yo. O-neu-reun gong-bu an hae-yo]</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">সন্ধ্যায় কি কোরিয়ান পড়বেন? — না, আজ পড়ব না।</div>
+          </div>
+        </div></div>
+    </section>
+
+    <!-- 6. 교재 실전 대화문 (민호 & 지은 — 이미지 8 반영) & 쓰기 캔버스 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 page-break-avoid">
+      <!-- 실전 대화문 (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+          <span class="font-black text-sm text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-comments text-sky-600"></i> 6. 교재 실전 대화문: 민호 씨와 지은 씨의 날씨 이야기 (부산 vs 서울)
+          </span>
+          <button onclick="playFullDialogue()" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition active:scale-95">
+            <i class="fa-solid fa-play"></i> 대화 전체 연속 듣기
+          </button>
+        </div>
+        <div class="space-y-2.5 text-xs" id="dialogueList"><div id="dialogueRow_0" class="p-3 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-sky-100 text-sky-800">민호</span>
+              <span class="text-sm font-black text-slate-900">지은 씨, 잘 지내요?</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Ji-eun ssi, jal ji-nae-yo?]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">জিউন, কেমন আছেন? (How are you doing?)</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-sky-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_1" class="p-3 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-rose-100 text-rose-800">지은</span>
+              <span class="text-sm font-black text-slate-900">네. 잘 지내요. 부산은 날씨가 더워요?</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Ne. Jal ji-nae-yo. Bu-sa-neun nal-ssi-ga deo-wo-yo?]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">হ্যাঁ, ভালো আছি। বুসানের আবহাওয়া কি গরম?</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-sky-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_2" class="p-3 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-sky-100 text-sky-800">민호</span>
+              <span class="text-sm font-black text-slate-900">아니요. 여기는 안 더워요. 요즘 비가 자주 와요. 지은 씨, 서울은 어때요?</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[A-ni-yo. Yeo-gi-neun an deo-wo-yo. Yo-jeum bi-ga ja-ju wa-yo. Seo-u-reun eo-ttae-yo?]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">না, এখানে গরম নয়। আজকাল প্রায়ই বৃষ্টি হচ্ছে। জিউন, সিউলের আবহাওয়া কেমন?</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-sky-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div><div id="dialogueRow_3" class="p-3 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] bg-rose-100 text-rose-800">지은</span>
+              <span class="text-sm font-black text-slate-900">여기는 정말 더워요.</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">[Yeo-gi-neun jeong-mal deo-wo-yo]</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">এখানে সত্যিই অনেক গরম।</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-sky-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        </div></div>
+      </div>
+
+      <!-- 쓰기 캔버스 (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 no-print">
+        <div class="flex items-center justify-between">
+          <span class="font-black text-sm text-slate-900"><i class="fa-solid fa-pen-nib text-sky-600 mr-1.5"></i>핵심 문장 쓰기 연습</span>
+          <button onclick="clearCanvas()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-300 transition">
+            <i class="fa-solid fa-eraser mr-1"></i>지우기
+          </button>
+        </div>
+
+        <div class="relative w-full h-40 bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl overflow-hidden flex items-center justify-center shadow-inner">
+          <div class="absolute inset-0 pointer-events-none flex flex-col justify-center p-4 opacity-20">
+            <div class="w-full border-b-2 border-dashed border-slate-500"></div>
+          </div>
+          <span id="canvasGuideText" class="absolute text-slate-200 text-2xl sm:text-3xl font-black select-none pointer-events-none">날씨가 더워요.</span>
+          <canvas id="paintCanvas" class="relative z-10 w-full h-full cursor-crosshair touch-none" width="1682" height="312"></canvas>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="writingSentencePicker"><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-sky-600 text-white border-sky-600 shadow-sm">날씨가 더워요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">아니요, 안 좋아요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">운동 안 해요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">김치가 좀 매워요.</button><button class="px-2.5 py-1 rounded-xl text-[11px] font-bold border transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50">가방이 가벼워요.</button></div>
+      </div>
+    </section>
+
+    <!-- 7. 망각 방지 대규모 반복 학습 퀴즈 센터 (총 4개 파트, 60문항) -->
+    <section class="space-y-4 page-break-avoid">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-l-4 border-rose-600 pl-3">
+        <div>
+          <h3 class="text-lg font-black text-slate-900">7. 망각 방지 대규모 반복 학습 퀴즈 센터 (총 60문항!)</h3>
+          <p class="text-xs text-slate-500 bengali">1~7과 누적 복습부터 날씨·사계절 어휘, '안' 부정 &amp; 'ㅂ 불규칙' 문법, 원어민 청취 평가까지 정복하세요</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <span class="px-3 py-1 rounded-full bg-rose-50 text-rose-800 border border-rose-200 font-mono">
+            전체 누적 정답: <span id="globalCorrectCount">0</span> / 60
+          </span>
+        </div>
+      </div>
+
+      <!-- 4개 파트 선택 탭 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 no-print">
+        <button onclick="switchQuizPart('PART1')" id="tab_PART1" class="quiz-tab-btn p-3 rounded-2xl border-2 border-sky-600 bg-sky-600 text-white text-left transition shadow-sm">
+          <div class="text-xs font-black">Part 1: 1~7과 누적 복습</div>
+          <div class="text-[11px] opacity-90 mt-0.5">시간·날짜·돈·단위명사 (15문제)</div>
+        </button>
+        <button onclick="switchQuizPart('PART2')" id="tab_PART2" class="quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">Part 2: 날씨 &amp; 사계절 어휘</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">맑아요·흐려요·봄/여름/가을/겨울 (15문제)</div>
+        </button>
+        <button onclick="switchQuizPart('PART3')" id="tab_PART3" class="quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">Part 3: '안' &amp; ㅂ 불규칙</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">문법 활용+방글라 해설 (18문제)</div>
+        </button>
+        <button onclick="switchQuizPart('PART4')" id="tab_PART4" class="quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition">
+          <div class="text-xs font-black">Part 4: 원어민 청취 평가</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">날씨·부정·제주도 듣기 (12문제)</div>
+        </button>
+      </div>
+
+      <!-- 인터랙티브 퀴즈 풀이 무대 -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-slate-200 shadow-md space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2">
+            <span id="activePartBadge" class="px-3 py-1 rounded-lg bg-sky-100 text-sky-900 font-black text-xs">Part 1: 1~7과 누적 복습</span>
+            <span id="activeQuestionCounter" class="text-xs font-black text-slate-600 font-mono">문제 1 / 15</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="partScoreBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold font-mono">현재 파트 정답: 0개</span>
+            <button onclick="resetCurrentPart()" class="no-print px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-300 transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i>파트 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 진행 바 -->
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+          <div id="quizProgressBar" class="bg-sky-600 h-full transition-all duration-300" style="width: 7%"></div>
+        </div>
+
+        <!-- 문제 제시 박스 -->
+        <div class="text-center py-6 px-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2.5">
+          <span id="quizSubTag" class="inline-block px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-500">제7과 날짜 예외 복습</span>
+          <div id="quizPromptText" class="text-xs font-bold text-slate-600 bengali">6월과 10월을 한국어로 올바르게 읽은 것은?</div>
+          <div id="quizMainDisplay" class="text-2xl sm:text-4xl font-black text-slate-900 tracking-wide py-1">6월 / 10월의 올바른 읽기</div>
+
+          <div id="listeningPlayBox" class="hidden pt-2 no-print">
+            <button onclick="playActiveQuizAudio()" class="inline-flex items-center gap-2 px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-2xl text-sm font-black shadow-lg transition active:scale-95">
+              <i class="fa-solid fa-volume-high text-base"></i> 한국어 음성 듣기 (Play Audio)
+            </button>
+          </div>
+        </div>
+
+        <!-- 4지선다 보기 -->
+        <div id="quizOptionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">1</span>
+          <span>육월 / 십월</span>
+        </button><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">2</span>
+          <span>유월 / 십월</span>
+        </button><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">3</span>
+          <span>유월 / 시월</span>
+        </button><button class="p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">4</span>
+          <span>육월 / 시월</span>
+        </button></div>
+
+        <!-- 정답 확인 및 방글라 해설 피드백 -->
+        <div id="quizFeedbackBox" class="hidden p-4 rounded-2xl border text-xs sm:text-sm space-y-1.5"></div>
+
+        <!-- 이전 / 다음 컨트롤 -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-100 no-print">
+          <button onclick="prevQuizQuestion()" id="prevQuizBtn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold border border-slate-300 transition disabled:opacity-40" disabled="">
+            <i class="fa-solid fa-chevron-left mr-1"></i> 이전 문제
+          </button>
+
+          <button onclick="playActiveQuizAudio()" id="replayAnswerAudioBtn" class="hidden px-4 py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-xl text-xs font-bold border border-sky-200 transition">
+            <i class="fa-solid fa-volume-high mr-1"></i> 발음 다시 듣기
+          </button>
+
+          <button onclick="nextQuizQuestion()" id="nextQuizBtn" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-black shadow-sm transition">다음 문제 <i class="fa-solid fa-chevron-right ml-1"></i></button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 no-print">
+    <div class="max-w-7xl mx-auto px-4">
+      <p class="font-bold text-slate-700">KNU FOUNDATION BANGLADESH (KNUFBD) - Batch 03 Foundation Program</p>
+      <p class="mt-1">수업 시간: BD 10:00 - 13:00 (한국 시간 13:00 - 16:00) | 담당 강사진: 이종혁, 유충선, 전현진</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. 고품질 한국어 음성 합성(Web Speech API) 엔진
+    // =========================================================================
+    let availableKoVoices = [];
+    let selectedKoVoice = null;
+    let currentSpeechRate = 0.9;
+    let dialoguePlaybackActive = false;
+
+    function loadKoreanVoices() {
+      if (!("speechSynthesis" in window)) {
+        const statusEl = document.getElementById("audioStatusLabel");
+        if (statusEl) statusEl.textContent = "이 브라우저는 음성 합성을 지원하지 않습니다.";
+        return;
+      }
+
+      const allVoices = window.speechSynthesis.getVoices();
+      const koVoices = allVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith("ko"));
+      availableKoVoices = koVoices;
+
+      const selectEl = document.getElementById("voiceSelect");
+      if (!selectEl) return;
+      selectEl.innerHTML = "";
+
+      if (koVoices.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "시스템 기본 한국어 음성";
+        selectEl.appendChild(opt);
+        selectedKoVoice = null;
+        return;
+      }
+
+      const scoreVoice = (v) => {
+        const name = (v.name || "").toLowerCase();
+        if (name.includes("natural") || name.includes("neural")) return 100;
+        if (name.includes("google")) return 90;
+        if (name.includes("yuna") || name.includes("sora")) return 85;
+        if (name.includes("sunhi") || name.includes("injoon")) return 80;
+        if (name.includes("heami")) return 70;
+        return 50;
+      };
+
+      availableKoVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+
+      availableKoVoices.forEach((v, idx) => {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = `${v.name} (${v.lang})`;
+        selectEl.appendChild(opt);
+      });
+
+      selectedKoVoice = availableKoVoices[0];
+      const statusEl = document.getElementById("audioStatusLabel");
+      if (statusEl) statusEl.textContent = `선택 음성: ${selectedKoVoice.name}`;
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = loadKoreanVoices;
+    }
+
+    function selectVoiceByIndex(idxStr) {
+      const idx = parseInt(idxStr, 10);
+      if (!isNaN(idx) && availableKoVoices[idx]) {
+        selectedKoVoice = availableKoVoices[idx];
+        const statusEl = document.getElementById("audioStatusLabel");
+        if (statusEl) statusEl.textContent = `선택 음성: ${selectedKoVoice.name}`;
+      }
+    }
+
+    function setSpeechRate(rate) {
+      currentSpeechRate = rate;
+      const buttons = [
+        { id: "rateBtnSlow", val: 0.7 },
+        { id: "rateBtnNormal", val: 0.9 },
+        { id: "rateBtnFast", val: 1.05 }
+      ];
+      buttons.forEach(b => {
+        const el = document.getElementById(b.id);
+        if (!el) return;
+        if (b.val === rate) {
+          el.className = "px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-600 text-white shadow-sm transition";
+        } else {
+          el.className = "px-2 py-0.5 rounded-md text-[11px] font-bold text-slate-300 hover:text-white transition";
+        }
+      });
+    }
+
+    function stopSpeech() {
+      dialoguePlaybackActive = false;
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakKorean(text, onEndCallback) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = currentSpeechRate;
+      utter.pitch = 1.0;
+      if (selectedKoVoice) {
+        utter.voice = selectedKoVoice;
+      }
+      if (typeof onEndCallback === "function") {
+        utter.onend = onEndCallback;
+      }
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 2. 날씨 10표현 & 사계절 4개 렌더링
+    // =========================================================================
+    const weatherVocab10 = [
+      { kor: "맑아요", base: "맑다", pron: "[말가요 / mal-ga-yo]", bng: "পরিষ্কার / রোদেলা (Clear/Sunny)", icon: "fa-sun", color: "text-amber-500 bg-amber-50", irreg: false },
+      { kor: "흐려요", base: "흐리다", pron: "[흐려요 / heu-ryeo-yo]", bng: "মেঘলা (Cloudy)", icon: "fa-cloud", color: "text-slate-600 bg-slate-100", irreg: false },
+      { kor: "바람이 불어요", base: "불다", pron: "[바라미 부러요]", bng: "বাতাস বইছে (Windy)", icon: "fa-wind", color: "text-teal-600 bg-teal-50", irreg: false },
+      { kor: "비가 와요", base: "오다", pron: "[비가 와요 / bi-ga wa-yo]", bng: "বৃষ্টি হচ্ছে (Raining)", icon: "fa-cloud-rain", color: "text-blue-600 bg-blue-50", irreg: false },
+      { kor: "눈이 와요", base: "오다", pron: "[누니 와요 / nu-ni wa-yo]", bng: "তুষারপাত হচ্ছে (Snowing)", icon: "fa-snowflake", color: "text-sky-500 bg-sky-50", irreg: false },
+      { kor: "따뜻해요", base: "따뜻하다", pron: "[따뜨태요 / tta-tteu-tae-yo]", bng: "উষ্ণ / আরামদায়ক (Warm)", icon: "fa-temperature-half", color: "text-pink-600 bg-pink-50", irreg: false },
+      { kor: "더워요", base: "덥다 ★", pron: "[더워요 / deo-wo-yo]", bng: "গরম (Hot)", icon: "fa-temperature-full", color: "text-rose-600 bg-rose-50", irreg: true },
+      { kor: "시원해요", base: "시원하다", pron: "[시워내요 / si-won-hae-yo]", bng: "শীতল / ঠান্ডা বাতাস (Cool)", icon: "fa-fan", color: "text-emerald-600 bg-emerald-50", irreg: false },
+      { kor: "쌀쌀해요", base: "쌀쌀하다", pron: "[쌀싸래요 / ssal-ssal-hae-yo]", bng: "হালকা ঠান্ডা (Chilly)", icon: "fa-temperature-quarter", color: "text-indigo-600 bg-indigo-50", irreg: false },
+      { kor: "추워요", base: "춥다 ★", pron: "[추워요 / chu-wo-yo]", bng: "খুব ঠান্ডা (Cold)", icon: "fa-temperature-empty", color: "text-blue-700 bg-blue-100", irreg: true }
+    ];
+
+    const seasons4 = [
+      { kor: "봄", eng: "[bom]", bng: "বসন্তকাল (Spring)", desc: "따뜻해요. 꽃이 예뻐요.", speak: "봄. 봄은 따뜻해요. 꽃이 예뻐요.", icon: "fa-seedling", style: "border-pink-200 bg-pink-50/50 text-pink-700" },
+      { kor: "여름", eng: "[yeo-reum]", bng: "গ্রীষ্মকাল (Summer)", desc: "더워요. 바다에 가요. 비가 와요.", speak: "여름. 여름은 더워요. 바다에 가요.", icon: "fa-umbrella-beach", style: "border-orange-200 bg-orange-50/50 text-orange-700" },
+      { kor: "가을", eng: "[ga-eul]", bng: "শরৎকাল (Autumn)", desc: "시원해요. 단풍이 예뻐요.", speak: "가을. 가을은 시원해요. 단풍이 예뻐요.", icon: "fa-leaf", style: "border-amber-200 bg-amber-50/50 text-amber-800" },
+      { kor: "겨울", eng: "[gyeo-ul]", bng: "শীতকাল (Winter)", desc: "추워요. 눈이 와요.", speak: "겨울. 겨울은 추워요. 눈이 와요.", icon: "fa-snowman", style: "border-sky-200 bg-sky-50/50 text-sky-700" }
+    ];
+
+    function renderWeatherAndSeasons() {
+      const wGrid = document.getElementById("weatherVocabGrid");
+      wGrid.innerHTML = "";
+      weatherVocab10.forEach((w, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-white p-3.5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm flex flex-col justify-between space-y-2 transition";
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="wCheck_${idx}" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer no-print" title="알고 있으면 체크">
+              <div onclick="speakKorean('${w.kor}')" class="w-9 h-9 rounded-xl ${w.color} flex items-center justify-center text-base cursor-pointer">
+                <i class="fa-solid ${w.icon}"></i>
+              </div>
+            </div>
+            ${w.irreg ? '<span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">ㅂ불규칙</span>' : `<span class="text-[10px] text-slate-400 font-bold">${w.base}</span>`}
+          </div>
+          <div onclick="speakKorean('${w.kor}')" class="cursor-pointer">
+            <div class="text-base sm:text-lg font-black text-slate-900">${w.kor}</div>
+            <div class="text-[11px] font-mono font-bold text-indigo-600">${w.pron}</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold mt-0.5">${w.bng}</div>
+          </div>
+        `;
+        wGrid.appendChild(card);
+      });
+
+      const sGrid = document.getElementById("seasonsGrid");
+      sGrid.innerHTML = "";
+      seasons4.forEach((s, idx) => {
+        const card = document.createElement("div");
+        card.onclick = () => speakKorean(s.speak);
+        card.className = `p-4 rounded-2xl border-2 ${s.style} hover:brightness-95 shadow-sm cursor-pointer transition space-y-1.5`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-black opacity-80">${idx + 1}) 사계절</span>
+            <i class="fa-solid ${s.icon} text-xl"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900">${s.kor} <span class="text-xs font-mono text-indigo-600">${s.eng}</span></div>
+          <div class="text-xs font-bold text-emerald-800 bengali">${s.bng}</div>
+          <div class="text-xs font-bold text-slate-700 pt-1.5 border-t border-black/10">${s.desc}</div>
+        `;
+        sGrid.appendChild(card);
+      });
+    }
+
+    function playAllWeather() {
+      speakKorean("맑아요, 흐려요, 바람이 불어요, 비가 와요, 눈이 와요, 따뜻해요, 더워요, 시원해요, 쌀쌀해요, 추워요");
+    }
+
+    function playAllSeasons() {
+      speakKorean("봄은 따뜻해요. 여름은 더워요. 가을은 시원해요. 겨울은 추워요.");
+    }
+
+    // =========================================================================
+    // 3. 실시간 날씨 리포터 & '안 / ㅂ 불규칙' 변환 드릴
+    // =========================================================================
+    let currentWeatherSpeak = "다카는 오늘 날씨가 아주 더워요.";
+
+    function updateWeatherStudio() {
+      const [cityKor, cityBng] = document.getElementById("wCity").value.split("|");
+      const [seaKor, seaBng] = document.getElementById("wSeason").value.split("|");
+      const [condKor, condBng] = document.getElementById("wCond").value.split("|");
+      const hideToggle = document.getElementById("hideStudioAnswerToggle").checked;
+
+      currentWeatherSpeak = `${cityKor} ${seaKor} ${condKor}.`;
+      document.getElementById("wPromptBng").textContent = `${cityBng} ${seaBng} ${condBng}।`;
+
+      const resEl = document.getElementById("wKorResult");
+      const revBtn = document.getElementById("revealWBtn");
+      resEl.textContent = currentWeatherSpeak;
+
+      if (hideToggle) {
+        resEl.classList.add("hidden");
+        revBtn.classList.remove("hidden");
+      } else {
+        resEl.classList.remove("hidden");
+        revBtn.classList.add("hidden");
+      }
+    }
+
+    function revealWeatherResult() {
+      document.getElementById("wKorResult").classList.remove("hidden");
+      document.getElementById("revealWBtn").classList.add("hidden");
+    }
+
+    function randomizeWeatherStudio() {
+      const pick = (id) => {
+        const el = document.getElementById(id);
+        el.selectedIndex = Math.floor(Math.random() * el.options.length);
+      };
+      pick("wCity");
+      pick("wSeason");
+      pick("wCond");
+      updateWeatherStudio();
+    }
+
+    function speakWeatherStudio() {
+      speakKorean(currentWeatherSpeak);
+    }
+
+    const transformDrills = [
+      { type: "ㅂ 불규칙 변환", base: "덥다 (Hot)", prompt: "'-아요/어요' 및 부정('안')으로 말해 보세요!", ans: "더워요 / 안 더워요", speak: "더워요. 안 더워요.", bng: "গরম / গরম নয়" },
+      { type: "ㅂ 불규칙 변환", base: "춥다 (Cold)", prompt: "'-아요/어요' 및 부정('안')으로 말해 보세요!", ans: "추워요 / 안 추워요", speak: "추워요. 안 추워요.", bng: "ঠান্ডা / ঠান্ডা নয়" },
+      { type: "ㅂ 불규칙 변환", base: "맵다 (Spicy)", prompt: "김치가 어때요? '-아요/어요'로 바꿔 보세요!", ans: "매워요 / 안 매워요", speak: "매워요. 안 매워요.", bng: "ঝাল / ঝাল নয়" },
+      { type: "ㅂ 불규칙 변환", base: "무겁다 (Heavy)", prompt: "가방이 어때요? '-아요/어요'로 바꿔 보세요!", ans: "무거워요 / 안 무거워요", speak: "무거워요. 안 무거워요.", bng: "ভারী / ভারী নয়" },
+      { type: "ㅂ 불규칙 변환", base: "가볍다 (Light)", prompt: "가방이 어때요? '-아요/어요'로 바꿔 보세요!", ans: "가벼워요", speak: "가벼워요.", bng: "হালকা (Light)" },
+      { type: "ㅂ 불규칙 변환", base: "쉽다 (Easy)", prompt: "공부가 어때요? '-아요/어요'로 바꿔 보세요!", ans: "쉬워요", speak: "쉬워요.", bng: "সহজ (Easy)" },
+      { type: "ㅂ 불규칙 변환", base: "어렵다 (Difficult)", prompt: "한국어가 어때요? '-아요/어요'로 바꿔 보세요!", ans: "어려워요 / 안 어려워요", speak: "어려워요. 안 어려워요.", bng: "কঠিন / কঠিন নয়" },
+      { type: "'안' 부정 (명사+하다 ★)", base: "운동하다 (Exercise)", prompt: "'아니요' 뒤에 부정('안')으로 말해 보세요!", ans: "운동 안 해요 (운동을 안 해요)", speak: "운동 안 해요.", bng: "ব্যায়াম করি না ('안' অবশ্যই '하다'-এর আগে!)" },
+      { type: "'안' 부정 (명사+하다 ★)", base: "쇼핑하다 (Shop)", prompt: "'일요일에 쇼핑해요?'에 부정으로 답해 보세요!", ans: "아니요, 쇼핑 안 해요.", speak: "아니요, 쇼핑 안 해요.", bng: "না, শপিং করি না।" },
+      { type: "'안' 부정 (일반 동사)", base: "만나다 (Meet)", prompt: "'오늘 친구를 만나요?'에 부정으로 답해 보세요!", ans: "아니요, 안 만나요.", speak: "아니요, 안 만나요.", bng: "না, দেখা করি না।" }
+    ];
+
+    let trIdx = 0;
+
+    function updateTransformStudio() {
+      const item = transformDrills[trIdx];
+      const hideToggle = document.getElementById("hideStudioAnswerToggle").checked;
+
+      document.getElementById("trBadge").textContent = item.type;
+      document.getElementById("trBaseWord").textContent = item.base;
+      document.getElementById("trPrompt").textContent = item.prompt;
+      document.getElementById("trAnswerKor").textContent = item.ans;
+      document.getElementById("trAnswerBng").textContent = item.bng;
+
+      const box = document.getElementById("trAnswerBox");
+      const revBtn = document.getElementById("revealTrBtn");
+      if (hideToggle) {
+        box.classList.add("hidden");
+        revBtn.classList.remove("hidden");
+      } else {
+        box.classList.remove("hidden");
+        revBtn.classList.add("hidden");
+      }
+    }
+
+    function revealTransformResult() {
+      document.getElementById("trAnswerBox").classList.remove("hidden");
+      document.getElementById("revealTrBtn").classList.add("hidden");
+    }
+
+    function nextTransformDrill() {
+      trIdx = (trIdx + 1) % transformDrills.length;
+      updateTransformStudio();
+    }
+
+    function speakTransformStudio() {
+      speakKorean(transformDrills[trIdx].speak);
+    }
+
+    function playJejuStory() {
+      speakKorean("제 고향은 제주도예요. 봄은 아주 따뜻해요. 꽃이 예뻐요. 여름은 더워요. 바다에 가요. 수영을 해요. 가을은 시원해요. 한라산의 단풍이 예뻐요. 겨울은 많이 안 추워요. 그렇지만 바람이 많이 불어요. 제주도는 지금 가을이에요. 정말 아름다워요.");
+    }
+
+    // =========================================================================
+    // 5. 누적 어휘 확장 연습 (18세트)
+    // =========================================================================
+    const expandedPracticeBank = {
+      NEGATION: [
+        { tag: "교재 패턴 ① (만나요 → 안 만나요)", q: "오늘 친구를 만나요?", a: "아니요. 안 만나요.", eng: "[O-neul chin-gu-reul man-na-yo? A-ni-yo. An man-na-yo]", bng: "আজ কি বন্ধুর সাথে দেখা করবেন? — না, দেখা করব না।" },
+        { tag: "교재 패턴 ② (봐요 → 안 봐요)", q: "오늘 영화를 봐요?", a: "아니요. 안 봐요.", eng: "[O-neul yeong-hwa-reul bwa-yo? A-ni-yo. An bwa-yo]", bng: "আজ কি সিনেমা দেখবেন? — না, দেখব না।" },
+        { tag: "교재 패턴 ③ (가요 → 안 가요)", q: "주말에 공원에 가요?", a: "아니요. 안 가요.", eng: "[Ju-ma-re gong-wo-ne ga-yo? A-ni-yo. An ga-yo]", bng: "সপ্তাহান্তে কি পার্কে যাবেন? — না, যাব না।" },
+        { tag: "교재 패턴 ④ (바빠요 → 안 바빠요)", q: "오늘 바빠요?", a: "아니요. 안 바빠요.", eng: "[O-neul ba-ppa-yo? A-ni-yo. An ba-ppa-yo]", bng: "আজ কি ব্যস্ত? — না, ব্যস্ত নই।" },
+        { tag: "교재 패턴 ⑤ (쇼핑하다 ★)", q: "일요일에 쇼핑해요?", a: "아니요. 쇼핑 안 해요.", eng: "[I-ryo-i-re syo-ping-hae-yo? A-ni-yo. Syo-ping an hae-yo]", bng: "রবিবারে কি শপিং করবেন? — না, শপিং করব না।" },
+        { tag: "누적 확장 (공부하다 ★)", q: "저녁에 한국어를 공부해요?", a: "아니요. 오늘은 공부 안 해요. 쉬어요.", eng: "[A-ni-yo. O-neu-reun gong-bu an hae-yo]", bng: "সন্ধ্যায় কি কোরিয়ান পড়বেন? — না, আজ পড়ব না।" }
+      ],
+      B_IRREG: [
+        { tag: "교재 패턴 ① (춥다 → 추워요)", q: "한국은 겨울 날씨가 어때요?", a: "아주 추워요. 그리고 눈이 와요.", eng: "[A-ju chu-wo-yo. Nu-ni wa-yo]", bng: "কোরিয়াতে শীতকালের আবহাওয়া কেমন? — খুব ঠান্ডা আর তুষারপাত হয়।" },
+        { tag: "교재 패턴 ② (쉽다 → 쉬워요)", q: "한국어 공부가 어려워요?", a: "아니요. 쉬워요.", eng: "[Han-gu-geo gong-bu-ga eo-ryeo-wo-yo? A-ni-yo. Swi-wo-yo]", bng: "কোরিয়ান পড়া কি কঠিন? — না, সহজ।" },
+        { tag: "교재 패턴 ③ (맵다 → 매워요)", q: "김치가 어때요?", a: "맛있어요. 그런데 좀 매워요.", eng: "[Ma-si-sseo-yo. Geu-reon-de jom mae-wo-yo]", bng: "কিমচি কেমন? — মজার। তবে একটু ঝাল।" },
+        { tag: "교재 패턴 ④ (무겁다 → 무거워요)", q: "가방이 무거워요?", a: "네. 아주 무거워요.", eng: "[Ga-bang-i mu-geo-wo-yo? Ne. A-ju mu-geo-wo-yo]", bng: "ব্যাগটি কি ভারী? — হ্যাঁ, অনেক ভারী।" },
+        { tag: "교재 패턴 ⑤ (가볍다 → 가벼워요)", q: "이 컴퓨터가 무거워요?", a: "아니요. 안 무거워요. 가벼워요.", eng: "[A-ni-yo. An mu-geo-wo-yo. Ga-byeo-wo-yo]", bng: "এই কম্পিউটারটি কি ভারী? — না, ভারী নয়। হালকা।" },
+        { tag: "교재 읽기 연계 (아름답다)", q: "가을에 한라산이 어때요?", a: "단풍이 예뻐요. 정말 아름다워요.", eng: "[Dan-pung-i ye-ppeo-yo. Jeong-mal a-reum-da-wo-yo]", bng: "শরতে হাল্লাসান পাহাড় কেমন? — পাতা খুব সুন্দর। সত্যিই অপূর্ব!" }
+      ],
+      SEASONS: [
+        { tag: "다카 여름 날씨", q: "방글라데시는 여름에 날씨가 어때요?", a: "아주 더워요. 그리고 비가 자주 와요.", eng: "[A-ju deo-wo-yo. Bi-ga ja-ju wa-yo]", bng: "বাংলাদেশে গ্রীষ্মকালে আবহাওয়া কেমন? — খুব গরম আর প্রায়ই বৃষ্টি হয়।" },
+        { tag: "다카 겨울 날씨", q: "다카는 겨울에 많이 추워요?", a: "아니요. 많이 안 추워요. 눈이 안 와요.", eng: "[A-ni-yo. Ma-ni an chu-wo-yo. Nu-ni an wa-yo]", bng: "ঢাকায় কি শীতে খুব ঠান্ডা? — না, খুব ঠান্ডা নয়। তুষারপাত হয় না।" },
+        { tag: "춘천 겨울 날씨", q: "춘천은 겨울에 어때요?", a: "아주 추워요. 그리고 눈이 많이 와요.", eng: "[Chun-cheo-neun gyeo-u-re a-ju chu-wo-yo]", bng: "ছুনছনে শীতকাল কেমন? — খুব ঠান্ডা আর অনেক তুষারপাত হয়।" },
+        { tag: "한국 봄 날씨", q: "한국의 봄은 어때요?", a: "날씨가 맑고 따뜻해요. 꽃이 예뻐요.", eng: "[Nal-ssi-ga mal-kko tta-tteu-tae-yo]", bng: "কোরিয়ার বসন্তকাল কেমন? — আকাশ পরিষ্কার ও উষ্ণ। ফুল সুন্দর।" },
+        { tag: "한국 가을 날씨", q: "어느 계절을 좋아해요?", a: "가을을 좋아해요. 날씨가 시원해요.", eng: "[Ga-eu-reul jo-a-hae-yo. Si-won-hae-yo]", bng: "কোন ঋতু পছন্দ করেন? — শরৎকাল পছন্দ করি। আবহাওয়া শীতল।" },
+        { tag: "제주도 겨울 날씨", q: "제주도는 겨울에 추워요?", a: "많이 안 추워요. 그렇지만 바람이 많이 불어요.", eng: "[Ma-ni an chu-wo-yo. Ba-ra-mi ma-ni bu-reo-yo]", bng: "জেজু দ্বীপে শীতে কি ঠান্ডা? — খুব ঠান্ডা নয়। তবে অনেক বাতাস বয়।" }
+      ]
+    };
+
+    let activeExpandedTab = "NEGATION";
+
+    function setExpandedTab(tabKey) {
+      stopSpeech();
+      activeExpandedTab = tabKey;
+      ["NEGATION", "B_IRREG", "SEASONS"].forEach(k => {
+        const btn = document.getElementById(`expTab_${k}`);
+        if (!btn) return;
+        const sub = btn.querySelector("div:nth-child(2)");
+        if (k === tabKey) {
+          btn.className = "p-3 rounded-2xl border-2 border-teal-600 bg-teal-600 text-white text-left transition shadow-sm";
+          if (sub) sub.className = "text-[11px] opacity-90 mt-0.5";
+        } else {
+          btn.className = "p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition";
+          if (sub) sub.className = "text-[11px] text-slate-500 mt-0.5";
+        }
+      });
+      renderExpandedPractice();
+    }
+
+    function renderExpandedPractice() {
+      const grid = document.getElementById("expandedPracticeGrid");
+      const hideAns = document.getElementById("hideExpandedAnswerToggle")?.checked;
+      if (!grid) return;
+
+      grid.innerHTML = "";
+      const list = expandedPracticeBank[activeExpandedTab] || [];
+
+      list.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.id = `expCard_${idx}`;
+        card.className = "bg-white p-4 rounded-2xl border border-slate-200 hover:border-teal-400 shadow-sm space-y-2.5 transition";
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-black">${idx + 1}. ${item.tag}</span>
+            <button onclick="speakKorean('${item.q} ${item.a}')" class="no-print w-8 h-8 rounded-full bg-teal-600 hover:bg-teal-700 text-white flex items-center justify-center shrink-0 transition active:scale-95" title="대화 듣기">
+              <i class="fa-solid fa-volume-high text-xs"></i>
+            </button>
+          </div>
+          <div class="space-y-1.5">
+            <div onclick="speakKorean('${item.q}')" class="cursor-pointer font-black text-slate-900 text-sm sm:text-base">
+              <span class="text-sky-600 mr-1">가:</span>${item.q}
+            </div>
+            <div id="expAns_${idx}" onclick="speakKorean('${item.a}')" class="${hideAns ? 'hidden' : ''} cursor-pointer font-black text-teal-900 text-sm sm:text-base bg-teal-50/70 p-2 rounded-xl border border-teal-100">
+              <span class="text-teal-600 mr-1">나:</span>${item.a}
+            </div>
+            <button id="expRevealBtn_${idx}" onclick="toggleExpandedReveal(${idx})" class="${hideAns ? '' : 'hidden'} no-print px-3 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[11px] font-bold border border-amber-300 transition">
+              <i class="fa-solid fa-eye mr-1"></i> 대답 보기 (Show Answer)
+            </button>
+          </div>
+          <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+            <div class="text-[11px] font-mono text-indigo-600">${item.eng}</div>
+            <div class="text-xs text-emerald-700 bengali font-semibold">${item.bng}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function toggleExpandedReveal(idx) {
+      const ansEl = document.getElementById(`expAns_${idx}`);
+      const btnEl = document.getElementById(`expRevealBtn_${idx}`);
+      if (ansEl) ansEl.classList.remove("hidden");
+      if (btnEl) btnEl.classList.add("hidden");
+    }
+
+    function playExpandedSetAudio() {
+      stopSpeech();
+      const list = expandedPracticeBank[activeExpandedTab] || [];
+      dialoguePlaybackActive = true;
+      let idx = 0;
+
+      function playNext() {
+        if (!dialoguePlaybackActive || idx >= list.length) {
+          dialoguePlaybackActive = false;
+          document.querySelectorAll("[id^='expCard_']").forEach(el => el.classList.remove("ring-2", "ring-teal-500"));
+          return;
+        }
+        document.querySelectorAll("[id^='expCard_']").forEach(el => el.classList.remove("ring-2", "ring-teal-500"));
+        const card = document.getElementById(`expCard_${idx}`);
+        if (card) card.classList.add("ring-2", "ring-teal-500");
+
+        const line = `${list[idx].q} ${list[idx].a}`;
+        idx++;
+        speakKorean(line, () => {
+          if (dialoguePlaybackActive) setTimeout(playNext, 500);
+        });
+      }
+      playNext();
+    }
+
+    // =========================================================================
+    // 6. 교재 실전 대화문 (민호 & 지은 — 이미지 8 완벽 반영)
+    // =========================================================================
+    const dialogueLines = [
+      { speaker: "민호", badge: "bg-sky-100 text-sky-800", kor: "지은 씨, 잘 지내요?", eng: "[Ji-eun ssi, jal ji-nae-yo?]", bng: "জিউন, কেমন আছেন? (How are you doing?)" },
+      { speaker: "지은", badge: "bg-rose-100 text-rose-800", kor: "네. 잘 지내요. 부산은 날씨가 더워요?", eng: "[Ne. Jal ji-nae-yo. Bu-sa-neun nal-ssi-ga deo-wo-yo?]", bng: "হ্যাঁ, ভালো আছি। বুসানের আবহাওয়া কি গরম?" },
+      { speaker: "민호", badge: "bg-sky-100 text-sky-800", kor: "아니요. 여기는 안 더워요. 요즘 비가 자주 와요. 지은 씨, 서울은 어때요?", eng: "[A-ni-yo. Yeo-gi-neun an deo-wo-yo. Yo-jeum bi-ga ja-ju wa-yo. Seo-u-reun eo-ttae-yo?]", bng: "না, এখানে গরম নয়। আজকাল প্রায়ই বৃষ্টি হচ্ছে। জিউন, সিউলের আবহাওয়া কেমন?" },
+      { speaker: "지은", badge: "bg-rose-100 text-rose-800", kor: "여기는 정말 더워요.", eng: "[Yeo-gi-neun jeong-mal deo-wo-yo]", bng: "এখানে সত্যিই অনেক গরম।" }
+    ];
+
+    function renderDialogue() {
+      const dBox = document.getElementById("dialogueList");
+      dBox.innerHTML = "";
+      dialogueLines.forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.id = `dialogueRow_${idx}`;
+        row.onclick = () => speakKorean(line.kor);
+        row.className = "p-3 rounded-xl bg-slate-50 hover:bg-sky-50/70 border border-slate-200 cursor-pointer flex items-center justify-between gap-3 transition";
+        row.innerHTML = `
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md font-black text-[11px] ${line.badge}">${line.speaker}</span>
+              <span class="text-sm font-black text-slate-900">${line.kor}</span>
+            </div>
+            <div class="text-[11px] font-mono text-indigo-600 pl-1">${line.eng}</div>
+            <div class="text-[11px] text-emerald-700 bengali font-semibold pl-1">${line.bng}</div>
+          </div>
+          <span class="w-8 h-8 rounded-full bg-white border border-slate-300 text-sky-600 flex items-center justify-center shrink-0 no-print">
+            <i class="fa-solid fa-volume-high text-xs"></i>
+          </span>
+        `;
+        dBox.appendChild(row);
+      });
+    }
+
+    function playFullDialogue() {
+      stopSpeech();
+      dialoguePlaybackActive = true;
+      let idx = 0;
+
+      function playNextLine() {
+        if (!dialoguePlaybackActive || idx >= dialogueLines.length) {
+          dialoguePlaybackActive = false;
+          document.querySelectorAll("[id^='dialogueRow_']").forEach(el => el.classList.remove("ring-2", "ring-sky-500", "bg-sky-50"));
+          return;
+        }
+        document.querySelectorAll("[id^='dialogueRow_']").forEach(el => el.classList.remove("ring-2", "ring-sky-500", "bg-sky-50"));
+        const activeRow = document.getElementById(`dialogueRow_${idx}`);
+        if (activeRow) activeRow.classList.add("ring-2", "ring-sky-500", "bg-sky-50");
+
+        const currentText = dialogueLines[idx].kor;
+        idx++;
+        speakKorean(currentText, () => {
+          if (dialoguePlaybackActive) {
+            setTimeout(playNextLine, 450);
+          }
+        });
+      }
+      playNextLine();
+    }
+
+    // =========================================================================
+    // 7. 망각 방지 대규모 반복 학습 퀴즈 센터 (총 4개 파트, 60문항!)
+    // =========================================================================
+    const quizBank = {
+      // [Part 1: 1~7과 누적 복습 15문제]
+      PART1: [
+        { q: "6월 / 10월의 올바른 읽기", sub: "제7과 날짜 예외 복습", prompt: "6월과 10월을 한국어로 올바르게 읽은 것은?", options: ["유월 / 시월", "육월 / 십월", "유월 / 십월", "육월 / 시월"], ans: 0, speak: "유월, 시월", explain: "6월 = 유월, 10월 = 시월 (받침 탈락 예외!)" },
+        { q: "7:30 → ( _______ ) 삼십 분이에요.", sub: "제7과 ○시 ○분 복습", prompt: "'7시'를 올바르게 쓴 것은?", options: ["일곱 시", "칠 시", "여덟 시", "여섯 시"], ans: 0, speak: "일곱 시 삼십 분이에요.", explain: "'시'는 고유어 수(일곱 시), '분'은 한자어 수(삼십 분)!" },
+        { q: "2:20 → 두 시 ( ______ )이에요.", sub: "제7과 ○시 ○분 복습", prompt: "'20분'을 올바르게 쓴 것은?", options: ["이십 분", "스무 분", "스물 분", "십이 분"], ans: 0, speak: "두 시 이십 분이에요.", explain: "'분' 앞에는 한자어 수를 씁니다 (이십 분)." },
+        { q: "다음 중 '에'를 쓰면 틀리는 문장은?", sub: "제7과 시간 조사 예외 복습", prompt: "'오늘, 내일, 어제, 매일'에는 '에'를 쓰지 않습니다!", options: ["오늘에 운동해요.", "주말에 운동해요.", "토요일에 운동해요.", "일곱 시에 운동해요."], ans: 0, speak: "오늘 운동해요.", explain: "'오늘' 뒤에는 '에'를 쓰지 않습니다 (오늘 운동해요)." },
+        { q: "사과 다섯 개 ( ______ ). (주다)", sub: "제6과 -(으)세요 복습", prompt: "'주다'에 받침이 없습니다. 알맞은 요청 표현은?", options: ["주세요", "주으세요", "주어요", "주하세요"], ans: 0, speak: "사과 다섯 개 주세요.", explain: "받침이 없으므로 '-세요'를 붙여 '주세요'입니다." },
+        { q: "₩39,900", sub: "제6과 돈 세기 복습", prompt: "'39,900원'을 한국어로 올바르게 읽은 것은?", options: ["삼만 구천구백 원", "삼천 구백구십 원", "구만 삼천구백 원", "삼만 구백구십 원"], ans: 0, speak: "삼만 구천구백 원이에요.", explain: "39,900원 = 삼만 구천구백 원" },
+        { q: "커피 네 ( ___ ) / 책 여섯 ( ___ )", sub: "제6과 단위 명사 복습", prompt: "커피와 책을 세는 단위 명사 조합은?", options: ["잔 / 권", "권 / 잔", "명 / 마리", "장 / 살"], ans: 0, speak: "커피 네 잔, 책 여섯 권", explain: "커피=잔, 책=권, 사람=명, 동물=마리, 카드=장, 나이=살" },
+        { q: "빵( ____ ) 우유를 사요.", sub: "제5과 연결 조사 복습", prompt: "두 명사를 연결하는 조사는?", options: ["하고", "에", "을", "는"], ans: 0, speak: "빵하고 우유를 사요.", explain: "두 명사 연결에는 '하고'를 씁니다." },
+        { q: "백화점( ___ ) 가요.", sub: "제5과 목적지 조사 복습", prompt: "가는 장소를 나타내는 조사는?", options: ["에", "을", "하고", "이"], ans: 0, speak: "백화점에 가요.", explain: "장소 뒤에는 '에 가요'를 씁니다." },
+        { q: "*듣다 → 음악을 ( _____ ).", sub: "제4과 ㄷ 불규칙 복습", prompt: "'듣다'의 '-아요/어요' 형태는?", options: ["들어요", "듣어요", "듣아요", "들아요"], ans: 0, speak: "음악을 들어요.", explain: "'듣다'는 ㄷ 불규칙으로 '들어요'가 됩니다." },
+        { q: "한국어( ___ ) 공부해요.", sub: "제4과 목적격 조사 복습", prompt: "'한국어'에 받침이 없습니다. 알맞은 조사는?", options: ["를", "을", "이", "에"], ans: 0, speak: "한국어를 공부해요.", explain: "받침이 없으므로 '를'을 씁니다." },
+        { q: "책이 책상 위( ___ ) 있어요.", sub: "제3과 위치 조사 복습", prompt: "위치를 나타내는 조사는?", options: ["에", "을", "를", "는"], ans: 0, speak: "책이 책상 위에 있어요.", explain: "위치 명사 뒤에는 '에 있어요/없어요'입니다." },
+        { q: "( ___ ) 가방은 누구 가방이에요?", sub: "제3과 이/그/저 복습", prompt: "화자와 청자 둘 다에게서 멀리 있을 때 쓰는 말은?", options: ["저", "이", "그", "어디"], ans: 0, speak: "저 가방은 누구 가방이에요?", explain: "둘 다에게서 멀리 있을 때는 '저'를 씁니다." },
+        { q: "동생( _______ ). 형이에요.", sub: "제2과 부정 표현 복습", prompt: "'동생'에 받침이 있습니다. 알맞은 부정 표현은?", options: ["이 아니에요", "가 아니에요", "은 아니에요", "을 아니에요"], ans: 0, speak: "동생이 아니에요. 형이에요.", explain: "'동생'에 받침이 있으므로 '이 아니에요'입니다." },
+        { q: "라만( ___ ) 대학생입니다.", sub: "제1과 주제 조사 복습", prompt: "'라만'에 받침이 있습니다. 알맞은 조사는?", options: ["은", "는", "가", "를"], ans: 0, speak: "라만은 대학생입니다.", explain: "받침이 있는 명사 뒤의 주제 조사는 '은'입니다." }
+      ],
+
+      // [Part 2: 제8과 날씨 & 사계절 어휘 15문제]
+      PART2: [
+        { q: "맑아요", sub: "제8과 날씨 어휘", prompt: "다음 날씨 표현의 올바른 뜻은?", options: ["পরিষ্কার / রোদেলা (Clear / Sunny)", "মেঘলা (Cloudy)", "বৃষ্টি হচ্ছে (Raining)", "তুষারপাত হচ্ছে (Snowing)"], ans: 0, speak: "맑아요", explain: "맑아요 [말가요] = পরিষ্কার / রোদেলা (Sunny)" },
+        { q: "흐려요", sub: "제8과 날씨 어휘", prompt: "하늘에 구름이 가득한 날씨는?", options: ["মেঘলা (Cloudy)", "রোদেলা (Sunny)", "বাতাস বইছে (Windy)", "গরম (Hot)"], ans: 0, speak: "흐려요", explain: "흐려요 = মেঘলা (Cloudy)" },
+        { q: "바람이 불어요", sub: "제8과 날씨 어휘", prompt: "다음 날씨 표현의 올바른 뜻은?", options: ["বাতাস বইছে (Windy)", "বৃষ্টি হচ্ছে (Raining)", "তুষারপাত হচ্ছে (Snowing)", "উষ্ণ (Warm)"], ans: 0, speak: "바람이 불어요", explain: "바람이 불어요 = বাতাস বইছে (Windy)" },
+        { q: "비가 와요", sub: "제8과 날씨 어휘", prompt: "다음 날씨 표현의 올바른 뜻은?", options: ["বৃষ্টি হচ্ছে (Raining)", "তুষারপাত হচ্ছে (Snowing)", "মেঘলা (Cloudy)", "শীতল (Cool)"], ans: 0, speak: "비가 와요", explain: "비가 와요 = বৃষ্টি হচ্ছে (It's raining)" },
+        { q: "눈이 와요", sub: "제8과 날씨 어휘", prompt: "한국의 겨울에 자주 볼 수 있는 이 날씨는?", options: ["তুষারপাত হচ্ছে (Snowing)", "বৃষ্টি হচ্ছে (Raining)", "বাতাস বইছে (Windy)", "গরম (Hot)"], ans: 0, speak: "눈이 와요", explain: "눈이 와요 [누니 와요] = তুষারপাত হচ্ছে (It's snowing)" },
+        { q: "따뜻해요", sub: "제8과 온도 어휘", prompt: "봄 날씨를 나타내는 '따뜻해요'의 뜻은?", options: ["উষ্ণ / আরামদায়ক গরম (Warm)", "খুব গরম (Hot)", "খুব ঠান্ডা (Cold)", "হালকা ঠান্ডা (Chilly)"], ans: 0, speak: "따뜻해요", explain: "따뜻해요 = উষ্ণ (Warm)" },
+        { q: "시원해요", sub: "제8과 온도 어휘", prompt: "가을 날씨를 나타내는 '시원해요'의 뜻은?", options: ["শীতল / আরামদায়ক ঠান্ডা (Cool)", "খুব গরম (Hot)", "খুব ঠান্ডা (Cold)", "মেঘলা (Cloudy)"], ans: 0, speak: "시원해요", explain: "시원해요 = শীতল / আরামদায়ক (Cool)" },
+        { q: "쌀쌀해요", sub: "제8과 온도 어휘", prompt: "조금 춥고 서늘한 느낌을 나타내는 이 단어는?", options: ["হালকা ঠান্ডা (Chilly)", "খুব গরম (Hot)", "উষ্ণ (Warm)", "রোদেলা (Sunny)"], ans: 0, speak: "쌀쌀해요", explain: "쌀쌀해요 = হালকা ঠান্ডা (Chilly)" },
+        { q: "봄", sub: "제8과 사계절", prompt: "꽃이 피고 따뜻한 이 계절은?", options: ["বসন্তকাল (Spring)", "গ্রীষ্মকাল (Summer)", "শরৎকাল (Autumn)", "শীতকাল (Winter)"], ans: 0, speak: "봄", explain: "봄 = বসন্তকাল (Spring)" },
+        { q: "여름", sub: "제8과 사계절", prompt: "날씨가 덥고 바다에 가는 이 계절은?", options: ["গ্রীষ্মকাল (Summer)", "বসন্তকাল (Spring)", "শরৎকাল (Autumn)", "শীতকাল (Winter)"], ans: 0, speak: "여름", explain: "여름 = গ্রীষ্মকাল (Summer)" },
+        { q: "가을", sub: "제8과 사계절", prompt: "시원하고 단풍이 예쁜 이 계절은?", options: ["শরৎকাল (Autumn)", "শীতকাল (Winter)", "বসন্তকাল (Spring)", "গ্রীষ্মকাল (Summer)"], ans: 0, speak: "가을", explain: "가을 = শরৎকাল (Autumn)" },
+        { q: "겨울", sub: "제8과 사계절", prompt: "날씨가 춥고 눈이 오는 이 계절은?", options: ["শীতকাল (Winter)", "গ্রীষ্মকাল (Summer)", "শরৎকাল (Autumn)", "বসন্তকাল (Spring)"], ans: 0, speak: "겨울", explain: "겨울 = শীতকাল (Winter)" },
+        { q: "단풍", sub: "제주도 읽기 본문 어휘", prompt: "'한라산의 단풍이 예뻐요.'에서 '단풍'의 뜻은?", options: ["শরতের রঙিন পাতা (Autumn foliage)", "সমুদ্র (Sea)", "জন্মস্থান (Hometown)", "ফুল (Flower)"], ans: 0, speak: "단풍이 예뻐요.", explain: "단풍 = 가을에 빨갛고 노랗게 변한 나뭇잎 (Autumn foliage)" },
+        { q: "고향", sub: "제주도 읽기 본문 어휘", prompt: "'제 고향은 제주도예요.'에서 '고향'의 뜻은?", options: ["জন্মস্থান / দেশের বাড়ি (Hometown)", "সমুদ্র (Sea)", "পাহাড় (Mountain)", "আবহাওয়া (Weather)"], ans: 0, speak: "제 고향은 제주도예요.", explain: "고향 = জন্মস্থান (Hometown)" },
+        { q: "무거워요 ↔ ( ________ )", sub: "ㅂ 불규칙 반의어", prompt: "'무거워요(Heavy)'의 반대말은?", options: ["가벼워요 (Light)", "매워요 (Spicy)", "추워요 (Cold)", "어려워요 (Difficult)"], ans: 0, speak: "가벼워요", explain: "무겁다(무거워요) ↔ 가볍다(가벼워요)" }
+      ],
+
+      // [Part 3: 문법 '안' (9문제) & 'ㅂ 불규칙' (9문제) = 18문제 + 방글라 해설]
+      PART3: [
+        { q: "덥다 → ( ______ )", sub: "문법 ② ㅂ 불규칙 (ㅂ→우+어요)", prompt: "'덥다(Hot)'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["더워요", "덥어요", "덥아요", "더와요"], ans: 0, speak: "날씨가 더워요.", explain: "'덥다'는 ㅂ 불규칙이므로 'ㅂ→우'로 바뀌어 '더+우+어요 → 더워요'가 됩니다! ('ㅂ' মুছে গিয়ে '워요' হয়।)" },
+        { q: "춥다 → ( ______ )", sub: "문법 ② ㅂ 불규칙", prompt: "'춥다(Cold)'를 '-아요/어요' 형태로 바르게 바꾼 것은?", options: ["추워요", "춥어요", "춥아요", "추와요"], ans: 0, speak: "날씨가 추워요.", explain: "춥다 → 추 + 우 + 어요 → 추워요! (ঠান্ডা)" },
+        { q: "맵다 → ( ______ )", sub: "문법 ② ㅂ 불규칙", prompt: "'김치가 좀 ( ______ ). (맵다)'에 알맞은 말은?", options: ["매워요", "맵어요", "맵아요", "매와요"], ans: 0, speak: "김치가 좀 매워요.", explain: "맵다 → 매 + 우 + 어요 → 매워요! (ঝাল)" },
+        { q: "무겁다 → ( ________ )", sub: "문법 ② ㅂ 불규칙", prompt: "'가방이 아주 ( ________ ). (무겁다)'에 알맞은 말은?", options: ["무거워요", "무겁어요", "무겁아요", "무거와요"], ans: 0, speak: "가방이 아주 무거워요.", explain: "무겁다 → 무거 + 우 + 어요 → 무거워요! (ভারী)" },
+        { q: "가볍다 → ( ________ )", sub: "문법 ② ㅂ 불규칙", prompt: "'아니요. ( ________ ). (가볍다)'에 알맞은 말은?", options: ["가벼워요", "가볍어요", "가볍아요", "가벼와요"], ans: 0, speak: "아니요, 가벼워요.", explain: "가볍다 → 가벼 + 우 + 어요 → 가벼워요! (হালকা)" },
+        { q: "쉽다 → ( ______ )", sub: "문법 ② ㅂ 불규칙", prompt: "'공부가 어려워요? — 아니요. ( ______ ). (쉽다)'", options: ["쉬워요", "쉽어요", "쉽아요", "쉬와요"], ans: 0, speak: "아니요, 쉬워요.", explain: "쉽다 → 쉬 + 우 + 어요 → 쉬워요! (সহজ)" },
+        { q: "어렵다 → ( ________ )", sub: "문법 ② ㅂ 불규칙", prompt: "'어렵다(Difficult)'를 '-아요/어요' 형태로 바꾼 것은?", options: ["어려워요", "어렵어요", "어렵아요", "어려와요"], ans: 0, speak: "한국어가 안 어려워요.", explain: "어렵다 → 어려 + 우 + 어요 → 어려워요! (কঠিন)" },
+        { q: "아름답다 → ( __________ )", sub: "문법 ② ㅂ 불규칙 (제주도 본문)", prompt: "'제주도가 정말 ( __________ ). (아름답다)'", options: ["아름다워요", "아름답어요", "아름답아요", "아름다와요"], ans: 0, speak: "제주도가 정말 아름다워요.", explain: "아름답다 → 아름다 + 우 + 어요 → 아름다워요! (সুন্দর)" },
+        { q: "'ㅂ 불규칙'에서 'ㅂ'이 바뀌는 모음은?", sub: "문법 ② ㅂ 불규칙 원리", prompt: "모음 앞에서 'ㅂ' 받침이 바뀌는 형태는?", options: ["우 (우 + 어요 = 워요)", "ㄹ (ㄹ + 어요)", "으 (으 + 어요)", "이 (이 + 어요)"], ans: 0, speak: "더워요, 추워요", explain: "ㅂ 받침이 '우'로 바뀌고 '-어요'와 만나 '워요'가 됩니다! ('ㅂ' → '우' + '어요' = '워요'!)" },
+        { q: "서울은 날씨가 좋아요? — 아니요. ( _________ ).", sub: "문법 ① 안 + 형용사", prompt: "'좋아요'의 올바른 부정 표현은?", options: ["안 좋아요", "좋아 안 요", "좋아요 안", "못 좋아요"], ans: 0, speak: "아니요, 안 좋아요.", explain: "형용사 앞에 '안'을 붙여 '안 좋아요'라고 합니다. ('안' + বিশেষণ।)" },
+        { q: "오늘 운동해요? — 아니요. ( ____________ ). ★", sub: "문법 ① 명사 + 안 해요 (필수!)", prompt: "'운동하다'의 올바른 부정 표현은?", options: ["운동 안 해요", "안 운동해요", "운동해 안 요", "운동해요 안"], ans: 0, speak: "아니요, 운동 안 해요.", explain: "'명사+하다' 동사는 반드시 '명사 + 안 해요' (또는 '운동을 안 해요')로 씁니다! ('안' অবশ্যই '하다'-এর আগে!)" },
+        { q: "일요일에 쇼핑해요? — 아니요. ( ____________ ). ★", sub: "문법 ① 명사 + 안 해요 (교재 연습)", prompt: "'쇼핑하다'의 올바른 부정 표현은?", options: ["쇼핑 안 해요", "안 쇼핑해요", "쇼핑해 안 요", "쇼핑해요 안"], ans: 0, speak: "아니요, 쇼핑 안 해요.", explain: "'쇼핑하다'는 '명사+하다' 동사이므로 '쇼핑(을) 안 해요'가 맞습니다!" },
+        { q: "오늘 친구를 만나요? — 아니요. ( _________ ).", sub: "문법 ① 안 + 동사 (교재 연습)", prompt: "'만나요'의 올바른 부정 표현은?", options: ["안 만나요", "만나 안 요", "만나요 안", "안 만나다"], ans: 0, speak: "아니요, 안 만나요.", explain: "일반 동사 앞에 '안'을 붙여 '안 만나요'라고 합니다." },
+        { q: "주말에 공원에 가요? — 아니요. ( _______ ).", sub: "문법 ① 안 + 동사 (교재 연습)", prompt: "'가요'의 올바른 부정 표현은?", options: ["안 가요", "가 안 요", "가요 안", "가 않아요"], ans: 0, speak: "아니요, 안 가요.", explain: "'안 가요' = যাই না (don't go)" },
+        { q: "오늘 바빠요? — 아니요. ( _________ ).", sub: "문법 ① 안 + 형용사 (교재 연습)", prompt: "'바빠요(Busy)'의 올바른 부정 표현은?", options: ["안 바빠요", "바빠 안 요", "바빠요 안", "안 바쁘다"], ans: 0, speak: "아니요, 안 바빠요.", explain: "'안 바빠요' = ব্যস্ত নই (not busy)" },
+        { q: "부산은 날씨가 더워요? — 아니요. 여기는 ( _________ ).", sub: "문법 ① + ② 통합 (교재 대화)", prompt: "'더워요'의 부정 표현은?", options: ["안 더워요", "더워 안 요", "안 덥어요", "덥 안 어요"], ans: 0, speak: "아니요, 여기는 안 더워요.", explain: "'안' + '더워요(ㅂ 불규칙)' → '안 더워요'!" },
+        { q: "제주도는 겨울에 많이 ( _________ ).", sub: "문법 ① + ② 통합 (제주도 본문)", prompt: "'춥다'의 부정 표현으로 올바른 것은?", options: ["안 추워요", "안 춥어요", "추워 안 요", "안 추와요"], ans: 0, speak: "겨울은 많이 안 추워요.", explain: "'안' + '추워요(ㅂ 불규칙)' → '안 추워요'!" },
+        { q: "다음 중 문법적으로 틀린(어색한) 문장은? ★", sub: "문법 ① '안' 위치 주의", prompt: "'명사+하다' 동사에서 '안'의 위치가 잘못된 문장을 찾으세요!", options: ["저는 오늘 안 공부해요.", "저는 오늘 공부 안 해요.", "저는 오늘 영화를 안 봐요.", "오늘 날씨가 안 좋아요."], ans: 0, speak: "저는 오늘 공부 안 해요.", explain: "'공부하다'는 '명사+하다' 동사이므로 '안 공부해요 ❌'가 아니라 '공부(를) 안 해요 ⭕'가 맞습니다!" }
+      ],
+
+      // [Part 4: 원어민 음성 듣고 맞히기 청취 퀴즈 12문제]
+      PART4: [
+        { q: "🎧 음성을 듣고 부산의 날씨를 고르세요", sub: "청취 평가 #1 (교재 대화)", prompt: "스피커를 눌러 부산의 요즘 날씨가 어떤지 고르세요", options: ["গরম নয়, প্রায়ই বৃষ্টি হয় (안 더워요, 비가 자주 와요)", "খুব গরম (정말 더워요)", "খুব ঠান্ডা, তুষারপাত হয় (아주 추워요, 눈이 와요)", "রোদেলা ও উষ্ণ (맑고 따뜻해요)"], ans: 0, speak: "여기는 안 더워요. 요즘 비가 자주 와요.", explain: "들려준 문장: '여기는 안 더워요. 요즘 비가 자주 와요.'" },
+        { q: "🎧 음성을 듣고 서울의 날씨를 고르세요", sub: "청취 평가 #2 (교재 대화)", prompt: "지은 씨가 말하는 서울의 날씨를 고르세요", options: ["সত্যিই অনেক গরম (정말 더워요)", "ঠান্ডা ও বাতাস বইছে (시원하고 바람이 불어요)", "বৃষ্টি হচ্ছে (비가 와요)", "খুব ঠান্ডা (아주 추워요)"], ans: 0, speak: "여기는 정말 더워요.", explain: "들려준 문장: '여기는 정말 더워요.'" },
+        { q: "🎧 음성을 듣고 알맞은 뜻을 고르세요", sub: "청취 평가 #3", prompt: "들리는 문장의 올바른 뜻을 고르세요", options: ["ব্যাগটি ভারী নয়, হালকা (가방이 안 무거워요, 가벼워요)", "ব্যাগটি অনেক ভারী (가방이 아주 무거워요)", "কিমচি একটু ঝাল (김치가 좀 매워요)", "কোরিয়ান পড়া সহজ (한국어 공부가 쉬워요)"], ans: 0, speak: "가방이 안 무거워요. 가벼워요.", explain: "들려준 문장: '가방이 안 무거워요. 가벼워요.'" },
+        { q: "🎧 음성을 듣고 김치의 맛을 고르세요", sub: "청취 평가 #4 (교재 연습)", prompt: "김치가 어떤지 잘 듣고 고르세요", options: ["মজার, তবে একটু ঝাল (맛있어요. 그런데 좀 매워요)", "ঝাল নয় (안 매워요)", "অনেক গরম (아주 더워요)", "ঠান্ডা (추워요)"], ans: 0, speak: "맛있어요. 그런데 좀 매워요.", explain: "들려준 문장: '맛있어요. 그런데 좀 매워요.'" },
+        { q: "🎧 음성을 듣고 제주도의 현재 계절을 고르세요", sub: "청취 평가 #5 (제주도 본문)", prompt: "제주도가 지금 무슨 계절인지 듣고 고르세요", options: ["শরৎকাল (가을)", "বসন্তকাল (봄)", "গ্রীষ্মকাল (여름)", "শীতকাল (겨울)"], ans: 0, speak: "제주도는 지금 가을이에요. 정말 아름다워요.", explain: "들려준 문장: '제주도는 지금 가을이에요. 정말 아름다워요.'" },
+        { q: "🎧 음성을 듣고 제주도의 겨울 특징을 고르세요", sub: "청취 평가 #6 (제주도 본문)", prompt: "제주도의 겨울 날씨가 어떤지 고르세요", options: ["খুব ঠান্ডা নয়, তবে অনেক বাতাস বয় (많이 안 추워요, 바람이 많이 불어요)", "অনেক তুষারপাত হয় (눈이 많이 와요)", "অনেক গরম (아주 더워요)", "বৃষ্টি হয় (비가 와요)"], ans: 0, speak: "겨울은 많이 안 추워요. 그렇지만 바람이 많이 불어요.", explain: "들려준 문장: '겨울은 많이 안 추워요. 그렇지만 바람이 많이 불어요.'" },
+        { q: "🎧 음성을 듣고 알맞은 문장을 고르세요", sub: "청취 평가 #7 ('안' 부정)", prompt: "들리는 문장과 정확히 일치하는 것을 고르세요", options: ["아니요. 운동 안 해요.", "네. 운동해요.", "아니요. 쇼핑 안 해요.", "아니요. 안 만나요."], ans: 0, speak: "아니요. 운동 안 해요.", explain: "들려준 문장: '아니요. 운동 안 해요.'" },
+        { q: "🎧 음성을 듣고 알맞은 날씨를 고르세요", sub: "청취 평가 #8", prompt: "오늘 날씨가 어떤지 잘 듣고 고르세요", options: ["আবহাওয়া ভালো নয়, বৃষ্টি হচ্ছে (날씨가 안 좋아요, 비가 와요)", "আকাশ পরিষ্কার ও উষ্ণ (맑고 따뜻해요)", "মেঘলা ও হালকা ঠান্ডা (흐리고 쌀쌀해요)", "তুষারপাত হচ্ছে (눈이 와요)"], ans: 0, speak: "오늘 날씨가 안 좋아요. 비가 와요.", explain: "들려준 문장: '오늘 날씨가 안 좋아요. 비가 와요.'" },
+        { q: "🎧 음성을 듣고 알맞은 뜻을 고르세요", sub: "청취 평가 #9 (ㅂ 불규칙)", prompt: "들리는 문장의 올바른 뜻을 고르세요", options: ["কোরিয়ান পড়া কঠিন নয়, সহজ (한국어 공부가 안 어려워요, 쉬워요)", "কোরিয়ান পড়া অনেক কঠিন (한국어 공부가 아주 어려워요)", "আজ আমি ব্যস্ত নই (오늘 안 바빠요)", "রবিবারে শপিং করব না (일요일에 쇼핑 안 해요)"], ans: 0, speak: "한국어 공부가 안 어려워요. 쉬워요.", explain: "들려준 문장: '한국어 공부가 안 어려워요. 쉬워요.'" },
+        { q: "🎧 음성을 듣고 알맞은 계절과 활동을 고르세요", sub: "청취 평가 #10 (제주도 본문)", prompt: "수지 씨가 여름에 무엇을 하는지 듣고 고르세요", options: ["সমুদ্রে যায় ও সাঁতার কাটে (바다에 가요, 수영을 해요)", "ফুল দেখে (꽃을 봐요)", "শরতের পাতা দেখে (단풍을 봐요)", "কফি পান করে (커피를 마셔요)"], ans: 0, speak: "여름은 더워요. 바다에 가요. 수영을 해요.", explain: "들려준 문장: '여름은 더워요. 바다에 가요. 수영을 해요.'" },
+        { q: "🎧 음성을 듣고 알맞은 문장을 고르세요", sub: "청취 평가 #11", prompt: "들리는 문장과 정확히 일치하는 것을 고르세요", options: ["한국은 겨울에 아주 추워요. 눈이 와요.", "한국은 봄에 아주 따뜻해요. 꽃이 예뻐요.", "한국은 가을에 시원해요. 단풍이 예뻐요.", "한국은 여름에 아주 더워요. 비가 와요."], ans: 0, speak: "한국은 겨울에 아주 추워요. 눈이 와요.", explain: "들려준 문장: '한국은 겨울에 아주 추워요. 눈이 와요.'" },
+        { q: "🎧 음성을 듣고 알맞은 대답을 고르세요", sub: "청취 평가 #12 (일상 부정)", prompt: "상대방이 주말에 공원에 가는지 듣고 고르세요", options: ["না, পার্কে যায় না। বাসায় বই পড়ে। (아니요, 안 가요. 집에서 책을 읽어요.)", "হ্যাঁ, পার্কে যায়। (네, 공원에 가요.)", "না, সিনেমা দেখে না। (아니요, 영화를 안 봐요.)", "না, আজ ব্যস্ত। (네, 오늘 바빠요.)"], ans: 0, speak: "아니요, 공원에 안 가요. 집에서 책을 읽어요.", explain: "들려준 문장: '아니요, 공원에 안 가요. 집에서 책을 읽어요.'" }
+      ]
+    };
+
+    const partLabels = {
+      PART1: "Part 1: 1~7과 누적 복습",
+      PART2: "Part 2: 날씨 & 사계절 어휘",
+      PART3: "Part 3: 부정 '안' & ㅂ 불규칙 문법",
+      PART4: "Part 4: 원어민 음성 청취 평가"
+    };
+
+    let activePart = "PART1";
+    const partState = {
+      PART1: { idx: 0, answers: {} },
+      PART2: { idx: 0, answers: {} },
+      PART3: { idx: 0, answers: {} },
+      PART4: { idx: 0, answers: {} }
+    };
+
+    function shuffleOptionsForPart(partKey) {
+      quizBank[partKey].forEach(item => {
+        const correctText = item.options[item.ans];
+        item._shuffled = [...item.options].sort(() => Math.random() - 0.5);
+        item._correctText = correctText;
+      });
+    }
+
+    Object.keys(quizBank).forEach(shuffleOptionsForPart);
+
+    function switchQuizPart(partKey) {
+      stopSpeech();
+      activePart = partKey;
+
+      Object.keys(quizBank).forEach(k => {
+        const btn = document.getElementById(`tab_${k}`);
+        if (!btn) return;
+        if (k === partKey) {
+          btn.className = "quiz-tab-btn p-3 rounded-2xl border-2 border-sky-600 bg-sky-600 text-white text-left transition shadow-sm";
+          const subDiv = btn.querySelector("div:nth-child(2)");
+          if (subDiv) subDiv.className = "text-[11px] opacity-90 mt-0.5";
+        } else {
+          btn.className = "quiz-tab-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-800 text-left transition";
+          const subDiv = btn.querySelector("div:nth-child(2)");
+          if (subDiv) subDiv.className = "text-[11px] text-slate-500 mt-0.5";
+        }
+      });
+
+      renderActiveQuiz();
+    }
+
+    function renderActiveQuiz() {
+      const list = quizBank[activePart];
+      const state = partState[activePart];
+      const qObj = list[state.idx];
+
+      document.getElementById("activePartBadge").textContent = partLabels[activePart];
+      document.getElementById("activeQuestionCounter").textContent = `문제 ${state.idx + 1} / ${list.length}`;
+      document.getElementById("quizProgressBar").style.width = `${Math.round(((state.idx + 1) / list.length) * 100)}%`;
+
+      document.getElementById("quizSubTag").textContent = qObj.sub;
+      document.getElementById("quizPromptText").textContent = qObj.prompt;
+      document.getElementById("quizMainDisplay").textContent = qObj.q;
+
+      const listenBox = document.getElementById("listeningPlayBox");
+      if (activePart === "PART4") {
+        listenBox.classList.remove("hidden");
+      } else {
+        listenBox.classList.add("hidden");
+      }
+
+      const prevBtn = document.getElementById("prevQuizBtn");
+      const nextBtn = document.getElementById("nextQuizBtn");
+      prevBtn.disabled = (state.idx === 0);
+      nextBtn.innerHTML = (state.idx === list.length - 1)
+        ? `첫 문제로 <i class="fa-solid fa-rotate-right ml-1"></i>`
+        : `다음 문제 <i class="fa-solid fa-chevron-right ml-1"></i>`;
+
+      const existing = state.answers[state.idx];
+      const optionsBox = document.getElementById("quizOptionsGrid");
+      const feedbackBox = document.getElementById("quizFeedbackBox");
+      const replayBtn = document.getElementById("replayAnswerAudioBtn");
+
+      optionsBox.innerHTML = "";
+      feedbackBox.classList.add("hidden");
+      replayBtn.classList.add("hidden");
+
+      qObj._shuffled.forEach((optText, i) => {
+        const btn = document.createElement("button");
+        const isCorrectOpt = (optText === qObj._correctText);
+
+        btn.className = "p-4 rounded-2xl border-2 border-slate-200 bg-white hover:bg-sky-50 hover:border-sky-300 text-left transition flex items-center gap-3 font-bold text-sm text-slate-800 bengali";
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 font-mono text-xs flex items-center justify-center shrink-0">${i + 1}</span>
+          <span>${optText}</span>
+        `;
+
+        if (existing) {
+          btn.disabled = true;
+          if (isCorrectOpt) {
+            btn.className = "p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white text-left flex items-center gap-3 font-bold text-sm bengali shadow-sm";
+          } else if (existing.selected === optText && !existing.isCorrect) {
+            btn.className = "p-4 rounded-2xl border-2 border-rose-500 bg-rose-500 text-white text-left flex items-center gap-3 font-bold text-sm bengali";
+          } else {
+            btn.className += " opacity-50";
+          }
+        } else {
+          btn.onclick = () => selectQuizOption(optText);
+        }
+
+        optionsBox.appendChild(btn);
+      });
+
+      if (existing) {
+        replayBtn.classList.remove("hidden");
+        feedbackBox.classList.remove("hidden");
+        if (existing.isCorrect) {
+          feedbackBox.className = "p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-950 text-xs sm:text-sm space-y-1";
+          feedbackBox.innerHTML = `
+            <div class="font-black text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>정답입니다! (সঠিক উত্তর!)</div>
+            <div class="text-slate-700 font-semibold bengali">${qObj.explain}</div>
+          `;
+        } else {
+          feedbackBox.className = "p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-950 text-xs sm:text-sm space-y-1";
+          feedbackBox.innerHTML = `
+            <div class="font-black text-rose-700"><i class="fa-solid fa-circle-xmark mr-1"></i>아쉽습니다! 정답은 '${qObj._correctText}' 입니다.</div>
+            <div class="text-slate-800 font-semibold bengali">${qObj.explain}</div>
+          `;
+        }
+      }
+
+      updateQuizScoreBadges();
+    }
+
+    function selectQuizOption(selectedText) {
+      const list = quizBank[activePart];
+      const state = partState[activePart];
+      const qObj = list[state.idx];
+
+      const isCorrect = (selectedText === qObj._correctText);
+      state.answers[state.idx] = { selected: selectedText, isCorrect };
+
+      renderActiveQuiz();
+      if (qObj.speak) {
+        speakKorean(qObj.speak);
+      }
+    }
+
+    function playActiveQuizAudio() {
+      const qObj = quizBank[activePart][partState[activePart].idx];
+      if (qObj && qObj.speak) {
+        speakKorean(qObj.speak);
+      }
+    }
+
+    function nextQuizQuestion() {
+      stopSpeech();
+      const list = quizBank[activePart];
+      const state = partState[activePart];
+      state.idx = (state.idx + 1) % list.length;
+      renderActiveQuiz();
+    }
+
+    function prevQuizQuestion() {
+      stopSpeech();
+      const state = partState[activePart];
+      if (state.idx > 0) {
+        state.idx--;
+        renderActiveQuiz();
+      }
+    }
+
+    function resetCurrentPart() {
+      stopSpeech();
+      partState[activePart] = { idx: 0, answers: {} };
+      shuffleOptionsForPart(activePart);
+      renderActiveQuiz();
+    }
+
+    function updateQuizScoreBadges() {
+      const currentAns = Object.values(partState[activePart].answers);
+      const partCorrect = currentAns.filter(a => a.isCorrect).length;
+      document.getElementById("partScoreBadge").textContent = `현재 파트 정답: ${partCorrect}개`;
+
+      let globalCorrect = 0;
+      Object.keys(partState).forEach(k => {
+        globalCorrect += Object.values(partState[k].answers).filter(a => a.isCorrect).length;
+      });
+      document.getElementById("globalCorrectCount").textContent = globalCorrect;
+    }
+
+    // =========================================================================
+    // 8. 쓰기 캔버스 로직
+    // =========================================================================
+    let canvas, ctx;
+    let isDrawing = false;
+    const writeSentences = [
+      "날씨가 더워요.",
+      "아니요, 안 좋아요.",
+      "운동 안 해요.",
+      "김치가 좀 매워요.",
+      "가방이 가벼워요."
+    ];
+    let currentWriteSent = writeSentences[0];
+
+    function initCanvas() {
+      canvas = document.getElementById("paintCanvas");
+      if (!canvas) return;
+      ctx = canvas.getContext("2d");
+
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * 2;
+      canvas.height = rect.height * 2;
+      ctx.scale(2, 2);
+
+      ctx.strokeStyle = "#0284c7";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      canvas.addEventListener("mousedown", (e) => {
+        isDrawing = true;
+        const r = canvas.getBoundingClientRect();
+        ctx.beginPath();
+        ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
+      });
+      canvas.addEventListener("mousemove", (e) => {
+        if (!isDrawing) return;
+        const r = canvas.getBoundingClientRect();
+        ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
+        ctx.stroke();
+      });
+      canvas.addEventListener("mouseup", () => isDrawing = false);
+      canvas.addEventListener("mouseleave", () => isDrawing = false);
+
+      canvas.addEventListener("touchstart", (e) => {
+        e.preventDefault();
+        const touch = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        isDrawing = true;
+        ctx.beginPath();
+        ctx.moveTo(touch.clientX - r.left, touch.clientY - r.top);
+      });
+      canvas.addEventListener("touchmove", (e) => {
+        e.preventDefault();
+        if (!isDrawing) return;
+        const touch = e.touches[0];
+        const r = canvas.getBoundingClientRect();
+        ctx.lineTo(touch.clientX - r.left, touch.clientY - r.top);
+        ctx.stroke();
+      });
+      canvas.addEventListener("touchend", () => isDrawing = false);
+
+      renderWritingPicker();
+    }
+
+    function renderWritingPicker() {
+      const box = document.getElementById("writingSentencePicker");
+      if (!box) return;
+      box.innerHTML = "";
+      writeSentences.forEach(s => {
+        const btn = document.createElement("button");
+        btn.className = `px-2.5 py-1 rounded-xl text-[11px] font-bold border transition ${currentWriteSent === s ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}`;
+        btn.textContent = s;
+        btn.onclick = () => {
+          currentWriteSent = s;
+          document.getElementById("canvasGuideText").textContent = s;
+          clearCanvas();
+          renderWritingPicker();
+          speakKorean(s);
+        };
+        box.appendChild(btn);
+      });
+    }
+
+    function clearCanvas() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // =========================================================================
+    // 9. 수업 정보 실시간 수정 & HTML 다운로드
+    // =========================================================================
+    function updateLessonInfo() {
+      const dateVal = document.getElementById("lessonDateInput").value;
+      const selectInst = document.getElementById("instructorSelect").value;
+      const customInstInput = document.getElementById("customInstructorInput");
+      const durationVal = document.getElementById("lessonDurationInput").value;
+
+      let instructorName = selectInst;
+      if (selectInst === "직접입력") {
+        customInstInput.classList.remove("hidden");
+        instructorName = customInstInput.value.trim() || "강사 미지정";
+      } else {
+        customInstInput.classList.add("hidden");
+      }
+
+      document.getElementById("displayDate").textContent = dateVal || "일자 미지정";
+      document.getElementById("displayInstructor").textContent = `담당: ${instructorName} (${durationVal || '3시간'})`;
+    }
+
+    function downloadHTMLFile() {
+      const dateInput = document.getElementById("lessonDateInput");
+      if (dateInput) dateInput.setAttribute("value", dateInput.value);
+
+      const durationInput = document.getElementById("lessonDurationInput");
+      if (durationInput) durationInput.setAttribute("value", durationInput.value);
+
+      const customInput = document.getElementById("customInstructorInput");
+      if (customInput) customInput.setAttribute("value", customInput.value);
+
+      const fullHTML = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([fullHTML], { type: "text/html;charset=utf-8" });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = downloadUrl;
+      link.download = "KNU_방글라데시_세종1권_8과_날씨가더워요.html";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(downloadUrl);
+    }
+
+    window.onload = function() {
+      loadKoreanVoices();
+      renderWeatherAndSeasons();
+      updateWeatherStudio();
+      updateTransformStudio();
+      renderExpandedPractice();
+      renderDialogue();
+      renderActiveQuiz();
+      initCanvas();
+      updateLessonInfo();
+    };
+  </script>
+
+</body></html>
